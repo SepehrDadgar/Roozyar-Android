@@ -1,5 +1,6 @@
 package com.sepehr.timebox
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -16,9 +18,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sepehr.timebox.calendar.JalaliDate
 import com.sepehr.timebox.calendar.saturdayBasedDayIndex
 import com.sepehr.timebox.data.GoogleCalendarEntity
@@ -41,6 +46,10 @@ private data class CalendarEntry(
     val source: String
 )
 
+private val calendarHourHeight = 64.dp
+private const val calendarStartMinute = 6 * 60
+private const val calendarEndMinute = 24 * 60
+
 @Composable
 fun CalendarScreen(
     modifier: Modifier = Modifier,
@@ -51,54 +60,58 @@ fun CalendarScreen(
     googleEvents: List<GoogleEventEntity>,
     calendars: List<GoogleCalendarEntity>
 ) {
-    var view by remember { mutableStateOf(PlannerCalendarView.MONTH) }
+    // Week is the default because the useful calendar view is the time grid, not the month agenda.
+    var view by remember { mutableStateOf(PlannerCalendarView.WEEK) }
     val zone = ZoneId.systemDefault()
     val jalali = JalaliDate.from(selectedDate)
-    val entries = buildList {
-        sessions.forEach { session ->
-            add(CalendarEntry(
-                title = session.taskTitle.ifBlank { session.subjectName },
-                subtitle = "Study · ${formatMinutes(session.actualSeconds)}",
-                startMillis = session.startEpochMillis,
-                endMillis = session.endEpochMillis,
-                color = session.subjectColor,
-                source = "Study"
-            ))
-        }
-        tasks.filter { it.startMinute != null }.forEach { task ->
-            val day = LocalDate.ofEpochDay(task.dateEpochDay)
-            val start = day.atStartOfDay(zone).plusMinutes(task.startMinute!!.toLong()).toInstant().toEpochMilli()
-            add(CalendarEntry(
-                title = task.title,
-                subtitle = "${task.category} · Planned · ${task.durationMinutes} min",
-                startMillis = start,
-                endMillis = start + task.durationMinutes * 60_000L,
-                color = categoryColor(task.category),
-                source = "Plan"
-            ))
-        }
-        val visibleCalendarMap = calendars.filter { it.visible }.associateBy { it.calendarId }
-        googleEvents.filter { it.calendarId in visibleCalendarMap }.forEach { event ->
-            val calendar = visibleCalendarMap[event.calendarId]
-            add(CalendarEntry(
-                title = event.title,
-                subtitle = calendar?.summary ?: "Google Calendar",
-                startMillis = event.startEpochMillis,
-                endMillis = event.endEpochMillis,
-                color = event.color.ifBlank { calendar?.color ?: "#4285F4" },
-                allDay = event.allDay,
-                source = "Google"
-            ))
+    val entries = remember(sessions, tasks, googleEvents, calendars) {
+        buildList {
+            sessions.forEach { session ->
+                add(CalendarEntry(
+                    title = session.taskTitle.ifBlank { session.subjectName },
+                    subtitle = "Study · ${formatMinutes(session.actualSeconds)}",
+                    startMillis = session.startEpochMillis,
+                    endMillis = session.endEpochMillis,
+                    color = session.subjectColor,
+                    source = "Study"
+                ))
+            }
+            tasks.filter { it.startMinute != null }.forEach { task ->
+                val day = LocalDate.ofEpochDay(task.dateEpochDay)
+                val start = day.atStartOfDay(zone).plusMinutes(task.startMinute!!.toLong()).toInstant().toEpochMilli()
+                add(CalendarEntry(
+                    title = task.title,
+                    subtitle = "${task.category} · Planned · ${task.durationMinutes} min",
+                    startMillis = start,
+                    endMillis = start + task.durationMinutes * 60_000L,
+                    color = categoryColor(task.category),
+                    source = "Plan"
+                ))
+            }
+            val visibleCalendarMap = calendars.filter { it.visible }.associateBy { it.calendarId }
+            googleEvents.filter { it.calendarId in visibleCalendarMap }.forEach { event ->
+                val calendar = visibleCalendarMap[event.calendarId]
+                add(CalendarEntry(
+                    title = event.title,
+                    subtitle = calendar?.summary ?: "Google Calendar",
+                    startMillis = event.startEpochMillis,
+                    endMillis = event.endEpochMillis,
+                    color = event.color.ifBlank { calendar?.color ?: "#4285F4" },
+                    allDay = event.allDay,
+                    source = "Google"
+                ))
+            }
         }
     }
 
-    Column(modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Calendar", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text(jalali.monthTitle(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Gregorian · ${selectedDate.month.name.lowercase().replaceFirstChar(Char::uppercase)} ${selectedDate.year}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            TextButton(onClick = { onDateSelected(LocalDate.now()) }) { Text("Today") }
             IconButton(onClick = {
                 val next = when (view) {
                     PlannerCalendarView.MONTH -> jalali.plusMonths(-1).toLocalDate()
@@ -128,45 +141,213 @@ fun CalendarScreen(
                 )
             }
         }
-        if (view == PlannerCalendarView.MONTH) {
-            MonthCalendar(
-                selectedDate = selectedDate,
-                entries = entries,
-                onSelect = onDateSelected
-            )
-            Divider()
-            val dayEntries = entries.filter { Instant.ofEpochMilli(it.startMillis).atZone(zone).toLocalDate() == selectedDate }.sortedBy { it.startMillis }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${jalali.day} ${JalaliDate.monthName(jalali.month)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { view = PlannerCalendarView.DAY }) { Text("Day view") }
+        when (view) {
+            PlannerCalendarView.MONTH -> {
+                MonthCalendar(selectedDate = selectedDate, entries = entries, onSelect = onDateSelected)
+                Divider()
+                val dayEntries = entries.filter {
+                    Instant.ofEpochMilli(it.startMillis).atZone(zone).toLocalDate() == selectedDate
+                }.sortedBy { it.startMillis }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${jalali.day} ${JalaliDate.monthName(jalali.month)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { view = PlannerCalendarView.DAY }) { Text("Open day grid") }
+                }
+                AgendaList(dayEntries, selectedDate)
             }
-            AgendaList(dayEntries, selectedDate)
-        } else if (view == PlannerCalendarView.WEEK) {
-            WeekStrip(selectedDate, onDateSelected)
-            val start = selectedDate.minusDays(selectedDate.saturdayBasedDayIndex().toLong())
-            val end = start.plusDays(7)
-            WeekAgenda(
-                entries.filter { val date = Instant.ofEpochMilli(it.startMillis).atZone(zone).toLocalDate(); !date.isBefore(start) && date.isBefore(end) }.sortedBy { it.startMillis },
-                start
+            PlannerCalendarView.WEEK -> HourGridCalendar(
+                modifier = Modifier.weight(1f),
+                selectedDate = selectedDate,
+                isDayView = false,
+                entries = entries,
+                onDateSelected = onDateSelected
             )
-        } else if (view == PlannerCalendarView.DAY) {
-            WeekStrip(selectedDate, onDateSelected)
-            AgendaList(entries.filter { Instant.ofEpochMilli(it.startMillis).atZone(zone).toLocalDate() == selectedDate }.sortedBy { it.startMillis }, selectedDate)
-        } else {
-            val upcoming = entries.filter { Instant.ofEpochMilli(it.startMillis).atZone(zone).toLocalDate() >= selectedDate }
-                .sortedBy { it.startMillis }.take(80)
-            if (upcoming.isEmpty()) Text("Nothing scheduled ahead.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                items(upcoming) { entry ->
-                    val date = Instant.ofEpochMilli(entry.startMillis).atZone(zone).toLocalDate()
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("${JalaliDate.from(date).format()} · ${date.dayOfWeek.name.lowercase().replaceFirstChar(Char::uppercase)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        AgendaEntry(entry)
+            PlannerCalendarView.DAY -> HourGridCalendar(
+                modifier = Modifier.weight(1f),
+                selectedDate = selectedDate,
+                isDayView = true,
+                entries = entries,
+                onDateSelected = onDateSelected
+            )
+            PlannerCalendarView.SCHEDULE -> {
+                val upcoming = entries.filter { Instant.ofEpochMilli(it.startMillis).atZone(zone).toLocalDate() >= selectedDate }
+                    .sortedBy { it.startMillis }.take(80)
+                if (upcoming.isEmpty()) Text("Nothing scheduled ahead.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    items(upcoming) { entry ->
+                        val date = Instant.ofEpochMilli(entry.startMillis).atZone(zone).toLocalDate()
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("${JalaliDate.from(date).format()} · ${date.dayOfWeek.name.lowercase().replaceFirstChar(Char::uppercase)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            AgendaEntry(entry)
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun HourGridCalendar(
+    modifier: Modifier,
+    selectedDate: LocalDate,
+    isDayView: Boolean,
+    entries: List<CalendarEntry>,
+    onDateSelected: (LocalDate) -> Unit
+) {
+    val zone = ZoneId.systemDefault()
+    val firstDate = if (isDayView) selectedDate else selectedDate.minusDays(selectedDate.saturdayBasedDayIndex().toLong())
+    val dates = if (isDayView) listOf(firstDate) else (0..6).map { firstDate.plusDays(it.toLong()) }
+    val headerHorizontalScroll = rememberScrollState()
+    val gridHorizontalScroll = rememberScrollState()
+    val verticalScroll = rememberScrollState()
+    val density = LocalDensity.current
+    val currentHour = if (selectedDate == LocalDate.now()) java.time.LocalTime.now().hour else 6
+    val initialVerticalOffset = with(density) {
+        (calendarHourHeight * (currentHour - 1 - 6).coerceAtLeast(0).toFloat()).roundToPx()
+    }
+    LaunchedEffect(verticalScroll.maxValue, selectedDate, isDayView) {
+        verticalScroll.scrollTo(if (selectedDate == LocalDate.now()) initialVerticalOffset.coerceAtMost(verticalScroll.maxValue) else 0)
+    }
+    LaunchedEffect(headerHorizontalScroll.value) {
+        if (gridHorizontalScroll.value != headerHorizontalScroll.value) gridHorizontalScroll.scrollTo(headerHorizontalScroll.value)
+    }
+    LaunchedEffect(gridHorizontalScroll.value) {
+        if (headerHorizontalScroll.value != gridHorizontalScroll.value) headerHorizontalScroll.scrollTo(gridHorizontalScroll.value)
+    }
+    val dayWidth = if (isDayView) 292.dp else 124.dp
+    val allDayEntries = entries.filter { it.allDay }
+
+    Column(modifier.fillMaxWidth()) {
+        // Fixed time gutter + horizontally scrolling day headers, synchronized with the grid below.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.width(50.dp))
+            Row(Modifier.horizontalScroll(headerHorizontalScroll)) {
+                dates.forEach { date ->
+                    val dateAllDayItems = allDayEntries.filter { entryTouchesDate(it, date, zone) }
+                    Column(
+                        Modifier.width(dayWidth).clickable { onDateSelected(date) }.padding(vertical = 5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            if (isDayView) date.dayOfWeek.name.lowercase().replaceFirstChar(Char::uppercase)
+                            else JalaliDate.weekdayName(dates.indexOf(date)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "${JalaliDate.from(date).day}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (date == LocalDate.now()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(date.format(java.time.format.DateTimeFormatter.ofPattern("d MMM")), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        dateAllDayItems.take(2).forEach { entry ->
+                            Surface(color = parseHexColor(entry.color).copy(alpha = .2f), shape = RoundedCornerShape(5.dp)) {
+                                Text(entry.title, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp), maxLines = 1, style = MaterialTheme.typography.labelSmall, fontSize = 9.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(Modifier.fillMaxWidth().weight(1f).verticalScroll(verticalScroll)) {
+            Column(Modifier.width(50.dp)) {
+                for (hour in 6 until 24) {
+                    Box(Modifier.height(calendarHourHeight).fillMaxWidth(), contentAlignment = Alignment.TopEnd) {
+                        Text("%02d:00".format(hour), modifier = Modifier.padding(end = 6.dp).offset(y = (-7).dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            Row(Modifier.horizontalScroll(gridHorizontalScroll)) {
+                Row {
+                    dates.forEach { date ->
+                        val dayEntries = entries.filter { !it.allDay && entryTouchesDate(it, date, zone) }
+                        val gridLineColor = MaterialTheme.colorScheme.outlineVariant
+                        Box(
+                            Modifier.width(dayWidth).height(calendarHourHeight * 18f).background(MaterialTheme.colorScheme.surface)
+                        ) {
+                            Canvas(Modifier.fillMaxSize()) {
+                                val hourPx = calendarHourHeight.toPx()
+                                val halfHourPx = hourPx / 2f
+                                for (hour in 0..18) {
+                                    val y = hour * hourPx
+                                    drawLine(
+                                        color = gridLineColor.copy(alpha = .75f),
+                                        start = androidx.compose.ui.geometry.Offset(0f, y),
+                                        end = androidx.compose.ui.geometry.Offset(size.width, y),
+                                        strokeWidth = 1.dp.toPx()
+                                    )
+                                    if (hour < 18) {
+                                        drawLine(
+                                            color = gridLineColor.copy(alpha = .35f),
+                                            start = androidx.compose.ui.geometry.Offset(0f, y + halfHourPx),
+                                            end = androidx.compose.ui.geometry.Offset(size.width, y + halfHourPx),
+                                            strokeWidth = .6.dp.toPx()
+                                        )
+                                    }
+                                }
+                                drawLine(
+                                    color = gridLineColor.copy(alpha = .5f),
+                                    start = androidx.compose.ui.geometry.Offset(size.width - 1.dp.toPx(), 0f),
+                                    end = androidx.compose.ui.geometry.Offset(size.width - 1.dp.toPx(), size.height),
+                                    strokeWidth = 1.dp.toPx()
+                                )
+                            }
+                            dayEntries.forEach { entry ->
+                                val (startMinute, endMinute) = visibleMinutesForDate(entry, date, zone)
+                                if (endMinute > startMinute) {
+                                    val top = ((startMinute - calendarStartMinute) / 60f * 64f).coerceAtLeast(0f)
+                                    val height = (((endMinute - startMinute) / 60f) * 64f).coerceAtLeast(23f)
+                                    val eventColor = parseHexColor(entry.color)
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth().offset(y = top.dp).height(height.dp).padding(horizontal = 2.dp, vertical = 1.dp),
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = eventColor.copy(alpha = .2f),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, eventColor.copy(alpha = .55f))
+                                    ) {
+                                        Row(Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Box(Modifier.width(3.dp).fillMaxHeight().background(eventColor, RoundedCornerShape(3.dp)))
+                                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                                Text(entry.title, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = if (height < 38f) 1 else 2)
+                                                if (height >= 38f) Text(entry.subtitle, style = MaterialTheme.typography.labelSmall, maxLines = 2, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            val nowMinute = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+                            if (date == LocalDate.now() && nowMinute in calendarStartMinute..calendarEndMinute) {
+                                val nowY = ((nowMinute - calendarStartMinute) / 60f * 64f).coerceAtLeast(0f)
+                                Box(Modifier.fillMaxWidth().offset(y = nowY.dp).height(2.dp).background(MaterialTheme.colorScheme.error))
+                                Box(Modifier.offset(y = (nowY - 3f).dp).size(7.dp).background(MaterialTheme.colorScheme.error, CircleShape))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Text("Scroll vertically through the day · swipe horizontally to see the rest of the week", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 5.dp))
+    }
+}
+
+private fun entryTouchesDate(entry: CalendarEntry, date: LocalDate, zone: ZoneId): Boolean {
+    val start = Instant.ofEpochMilli(entry.startMillis).atZone(zone).toLocalDate()
+    val end = Instant.ofEpochMilli(entry.endMillis).atZone(zone).toLocalDate()
+    return !start.isAfter(date) && !end.isBefore(date) && entry.endMillis > date.atStartOfDay(zone).toInstant().toEpochMilli()
+}
+
+private fun visibleMinutesForDate(entry: CalendarEntry, date: LocalDate, zone: ZoneId): Pair<Int, Int> {
+    val dayStart = date.atStartOfDay(zone).toInstant().toEpochMilli()
+    val nextDayStart = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    val clippedStart = maxOf(entry.startMillis, dayStart)
+    val clippedEnd = minOf(entry.endMillis, nextDayStart)
+    val startLocal = Instant.ofEpochMilli(clippedStart).atZone(zone)
+    val endLocal = Instant.ofEpochMilli(clippedEnd).atZone(zone)
+    val startMinute = startLocal.hour * 60 + startLocal.minute
+    val endMinute = if (endLocal.toLocalDate().isAfter(date)) 24 * 60 else endLocal.hour * 60 + endLocal.minute
+    return maxOf(startMinute, calendarStartMinute) to minOf(endMinute, calendarEndMinute)
 }
 
 @Composable
@@ -182,7 +363,7 @@ private fun MonthCalendar(selectedDate: LocalDate, entries: List<CalendarEntry>,
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(Modifier.fillMaxWidth()) {
             (0..6).forEach { index ->
-                Text(JalaliDate.weekdayName(index), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(JalaliDate.weekdayName(index), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }
         for (week in 0 until 6) {
@@ -194,10 +375,7 @@ private fun MonthCalendar(selectedDate: LocalDate, entries: List<CalendarEntry>,
                     val isToday = date == LocalDate.now()
                     Column(
                         Modifier.weight(1f).height(58.dp)
-                            .background(
-                                if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                                RoundedCornerShape(10.dp)
-                            )
+                            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface, RoundedCornerShape(10.dp))
                             .clickable(enabled = date != null) { date?.let(onSelect) }
                             .padding(top = 5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -213,52 +391,6 @@ private fun MonthCalendar(selectedDate: LocalDate, entries: List<CalendarEntry>,
                                 if (dayEvents.size > 3) Text("+${dayEvents.size - 3}", style = MaterialTheme.typography.labelSmall)
                             }
                         }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WeekStrip(selectedDate: LocalDate, onSelect: (LocalDate) -> Unit) {
-    val start = selectedDate.minusDays(selectedDate.saturdayBasedDayIndex().toLong())
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        (0..6).forEach { index ->
-            val date = start.plusDays(index.toLong())
-            val selected = date == selectedDate
-            Surface(
-                modifier = Modifier.width(48.dp).clickable { onSelect(date) },
-                shape = RoundedCornerShape(16.dp),
-                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .55f)
-            ) {
-                Column(Modifier.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(JalaliDate.weekdayName(index), style = MaterialTheme.typography.labelSmall, color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(JalaliDate.from(date).day.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
-                    Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.labelSmall, color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .7f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .75f), fontSize = 9.sp)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WeekAgenda(entries: List<CalendarEntry>, weekStart: LocalDate) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        (0L..6L).forEach { offset ->
-            val date = weekStart.plusDays(offset)
-            val dayEntries = entries.filter { Instant.ofEpochMilli(it.startMillis).atZone(ZoneId.systemDefault()).toLocalDate() == date }
-            item(key = "day-${date.toEpochDay()}") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(JalaliDate.from(date).format(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.width(7.dp))
-                        Text("${date.dayOfWeek.name.lowercase().replaceFirstChar(Char::uppercase)} · ${date.dayOfMonth} ${date.month.name.lowercase().replaceFirstChar(Char::uppercase)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (dayEntries.isEmpty()) {
-                        Text("No events", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
-                    } else {
-                        dayEntries.forEach { AgendaEntry(it) }
                     }
                 }
             }
@@ -293,7 +425,7 @@ private fun AgendaEntry(entry: CalendarEntry) {
                 Text(entry.title, fontWeight = FontWeight.SemiBold)
                 Text(entry.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(if (entry.allDay) "All day" else "${"%02d:%02d".format(start.hour, start.minute)}\n${"%02d:%02d".format(end.hour, end.minute)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            Text(if (entry.allDay) "All day" else "${"%02d:%02d".format(start.hour, start.minute)}\n${"%02d:%02d".format(end.hour, end.minute)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
         }
     }
 }

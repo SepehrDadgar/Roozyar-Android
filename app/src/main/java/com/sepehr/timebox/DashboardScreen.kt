@@ -2,6 +2,7 @@ package com.sepehr.timebox
 
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -22,6 +23,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -106,19 +111,23 @@ fun DashboardScreen(
                     Icon(if (activeTimer && TimerState.mode(context) == "BREAK") Icons.Default.Coffee else Icons.Default.PlayArrow, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
                 if (activeTimer) {
-                    val over = elapsedSeconds >= targetSeconds
-                    Text(formatClock(elapsedSeconds), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Text(if (over) "Target reached · ${formatClock(elapsedSeconds - targetSeconds)} overtime" else "${formatClock(targetSeconds - elapsedSeconds)} remaining", color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .8f))
-                    LinearProgressIndicator(
-                        progress = if (over) 1f else (elapsedSeconds.toFloat() / targetSeconds.coerceAtLeast(1L)).coerceIn(0f, 1f),
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .16f)
-                    )
-                    OutlinedButton(onClick = onFinishTimer, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
-                        Icon(Icons.Default.Stop, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(if (TimerState.mode(context) == "BREAK") "Finish break" else "Finish and save session")
+                    val isBreak = TimerState.mode(context) == "BREAK"
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CircularTimerClock(
+                            modifier = Modifier.size(158.dp),
+                            elapsedSeconds = elapsedSeconds,
+                            targetSeconds = targetSeconds,
+                            accent = if (isBreak) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(if (isBreak) "Break timer" else "Focus timer", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text("Target · ${formatClock(targetSeconds)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .75f))
+                            OutlinedButton(onClick = onFinishTimer, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
+                                Icon(Icons.Default.Stop, null, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text(if (isBreak) "Finish break" else "Finish session", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
                     }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -173,9 +182,9 @@ fun DashboardScreen(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Activity", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text("Last 28 days", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                Text("Past year", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
             }
-            ActivityHeatmap(sessions = sessions)
+            ActivityHeatmap(sessions = sessions, tasks = tasks)
         }
 
         Card(shape = RoundedCornerShape(22.dp)) {
@@ -252,35 +261,209 @@ fun DashboardScreen(
 }
 
 @Composable
-fun ActivityHeatmap(sessions: List<StudySessionEntity>, days: Int = 28) {
+fun ActivityHeatmap(sessions: List<StudySessionEntity>, tasks: List<PlannedTaskEntity> = emptyList()) {
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now()
-    val intensity = (0 until days).map { offset ->
-        val date = today.minusDays((days - 1 - offset).toLong())
-        val seconds = sessions.filter { Instant.ofEpochMilli(it.startEpochMillis).atZone(zone).toLocalDate() == date }.sumOf { it.actualSeconds }
-        date to seconds
+    val startDate = today.minusWeeks(52).let { it.minusDays(it.saturdayBasedOffset().toLong()) }
+    val weeks = remember(today) {
+        (0 until 53).map { week ->
+            (0..6).map { day -> startDate.plusDays((week * 7L) + day) }
+        }
     }
-    val max = intensity.maxOfOrNull { it.second }?.coerceAtLeast(1L) ?: 1L
-    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-            intensity.forEach { (date, seconds) ->
-                val ratio = seconds.toFloat() / max
-                val alpha = when {
-                    seconds == 0L -> .08f
-                    ratio < .25f -> .28f
-                    ratio < .5f -> .48f
-                    ratio < .75f -> .7f
-                    else -> 1f
+    val studySecondsByDate = remember(sessions, today) {
+        sessions.filter { it.actualSeconds > 0L }
+            .groupBy { Instant.ofEpochMilli(it.startEpochMillis).atZone(zone).toLocalDate() }
+            .mapValues { (_, daySessions) -> daySessions.sumOf { it.actualSeconds } }
+    }
+    val plannedStudyTasksByDate = remember(tasks, today) {
+        tasks.filter { it.trackAsStudy && !it.completed && it.dateEpochDay > today.toEpochDay() }
+            .groupBy { LocalDate.ofEpochDay(it.dateEpochDay) }
+            .mapValues { it.value.size }
+    }
+    val activeDates = studySecondsByDate.filterValues { it > 0L }.keys
+    val activeDayCount = activeDates.count { !it.isAfter(today) }
+    val totalSeconds = studySecondsByDate.filterKeys { !it.isAfter(today) }.values.sum()
+    val dailyAverage = if (activeDayCount == 0) 0L else totalSeconds / activeDayCount
+
+    val currentStreak = remember(activeDates, today) {
+        var cursor = if (today in activeDates) today else today.minusDays(1)
+        var count = 0
+        while (cursor in activeDates) {
+            count++
+            cursor = cursor.minusDays(1)
+        }
+        count
+    }
+    val longestStreak = remember(activeDates, today, startDate) {
+        var best = 0
+        var current = 0
+        var date = startDate
+        while (!date.isAfter(today)) {
+            if (date in activeDates) {
+                current++
+                best = maxOf(best, current)
+            } else current = 0
+            date = date.plusDays(1)
+        }
+        best
+    }
+
+    val heatmapScroll = rememberScrollState()
+    LaunchedEffect(heatmapScroll.maxValue) {
+        heatmapScroll.scrollTo(heatmapScroll.maxValue)
+    }
+    var selectedDay by remember { mutableStateOf<LocalDate?>(null) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.width(25.dp)) {
+                Spacer(Modifier.height(15.dp))
+                listOf("Sat", "", "Mon", "", "Wed", "", "Fri").forEach { label ->
+                    Box(Modifier.height(13.dp), contentAlignment = Alignment.CenterStart) {
+                        if (label.isNotEmpty()) Text(label, fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-                Box(
-                    Modifier.weight(1f).aspectRatio(1f).background(MaterialTheme.colorScheme.primary.copy(alpha = alpha), RoundedCornerShape(4.dp)),
-                    contentAlignment = Alignment.Center
-                ) { }
+            }
+            Row(
+                Modifier.horizontalScroll(heatmapScroll),
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                weeks.forEach { week ->
+                    val monthStart = week.firstOrNull { it.dayOfMonth == 1 }
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Box(Modifier.width(10.dp).height(12.dp), contentAlignment = Alignment.CenterStart) {
+                            monthStart?.let {
+                                Text(it.month.name.take(3).lowercase().replaceFirstChar(Char::uppercase), modifier = Modifier.width(28.dp), fontSize = 8.sp, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        week.forEach { date ->
+                            val seconds = studySecondsByDate[date] ?: 0L
+                            val future = date.isAfter(today)
+                            val planned = (plannedStudyTasksByDate[date] ?: 0) > 0
+                            val cellColor = when {
+                                future && planned -> Color(0xFF9AA3AF).copy(alpha = .65f)
+                                future -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .35f)
+                                seconds <= 0L -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .72f)
+                                seconds < 30 * 60L -> Color(0xFF9BE9A8)
+                                seconds < 60 * 60L -> Color(0xFF40C463)
+                                seconds < 120 * 60L -> Color(0xFF30A14E)
+                                else -> Color(0xFF216E39)
+                            }
+                            Box(
+                                Modifier.size(10.dp)
+                                    .background(cellColor, RoundedCornerShape(2.dp))
+                                    .clickable { selectedDay = date }
+                            )
+                        }
+                    }
+                }
             }
         }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            Text("Plan", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(Modifier.padding(start = 4.dp, end = 8.dp).size(10.dp).background(Color(0xFF9AA3AF).copy(alpha = .65f), RoundedCornerShape(2.dp)))
+            Text("Less", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(5.dp))
+            listOf(
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .72f),
+                Color(0xFF9BE9A8), Color(0xFF40C463), Color(0xFF30A14E), Color(0xFF216E39)
+            ).forEach { color ->
+                Box(Modifier.padding(end = 3.dp).size(10.dp).background(color, RoundedCornerShape(2.dp)))
+            }
+            Spacer(Modifier.width(2.dp))
+            Text("More", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("${today.minusDays((days - 1).toLong()).dayOfMonth} ${today.minusDays((days - 1).toLong()).month.name.lowercase().take(3)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Today", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            HeatmapStat("Current streak", "$currentStreak d")
+            HeatmapStat("Longest", "$longestStreak d")
+            HeatmapStat("Active days", activeDayCount.toString())
+            HeatmapStat("Avg / active day", formatMinutes(dailyAverage))
+        }
+    }
+
+    selectedDay?.let { date ->
+        val seconds = studySecondsByDate[date] ?: 0L
+        val plannedCount = plannedStudyTasksByDate[date] ?: 0
+        AlertDialog(
+            onDismissRequest = { selectedDay = null },
+            title = { Text("${JalaliDate.from(date).format()} · ${date.format(DateTimeFormatter.ofPattern("d MMM yyyy"))}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Study time: ${formatMinutes(seconds)}")
+                    if (plannedCount > 0) Text("Planned study blocks: $plannedCount")
+                    if (seconds == 0L && plannedCount == 0) Text("No study activity recorded on this day.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = { TextButton(onClick = { selectedDay = null }) { Text("Close") } }
+        )
+    }
+}
+
+@Composable
+private fun HeatmapStat(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, fontSize = 9.sp)
+    }
+}
+
+@Composable
+private fun CircularTimerClock(
+    modifier: Modifier,
+    elapsedSeconds: Long,
+    targetSeconds: Long,
+    accent: Color
+) {
+    val over = elapsedSeconds >= targetSeconds
+    val remaining = (targetSeconds - elapsedSeconds).coerceAtLeast(0L)
+    val progress = (elapsedSeconds.toFloat() / targetSeconds.coerceAtLeast(1L)).coerceIn(0f, 1f)
+    val track = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .16f)
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            val stroke = 10.dp.toPx()
+            val diameter = size.minDimension - stroke
+            val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
+            val arcSize = Size(diameter, diameter)
+            drawArc(
+                color = track,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = accent,
+                startAngle = -90f,
+                sweepAngle = 360f * progress,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Round)
+            )
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val outerRadius = size.minDimension / 2f - stroke / 2f
+            for (tick in 0 until 60) {
+                val angle = Math.toRadians((tick * 6.0) - 90.0)
+                val major = tick % 5 == 0
+                val innerRadius = outerRadius - if (major) 7.dp.toPx() else 3.dp.toPx()
+                val start = Offset(center.x + kotlin.math.cos(angle).toFloat() * innerRadius, center.y + kotlin.math.sin(angle).toFloat() * innerRadius)
+                val end = Offset(center.x + kotlin.math.cos(angle).toFloat() * outerRadius, center.y + kotlin.math.sin(angle).toFloat() * outerRadius)
+                drawLine(color = track.copy(alpha = if (major) .95f else .55f), start = start, end = end, strokeWidth = if (major) 1.4.dp.toPx() else .8.dp.toPx())
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(formatClock(elapsedSeconds), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 1)
+            Text("ELAPSED", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .7f), fontSize = 9.sp)
+            Text(
+                if (over) "+${formatClock(elapsedSeconds - targetSeconds)} over" else "${formatClock(remaining)} left",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
         }
     }
 }

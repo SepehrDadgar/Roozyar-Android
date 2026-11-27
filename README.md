@@ -6,10 +6,10 @@ A native, offline-first Android planner combining a Jalali calendar, time boxing
 
 ## What's in this first build
 
-- **Dashboard:** daily and weekly study goals, a 28-day activity heatmap, today's task preview, and timer controls.
-- **Calendar:** Month, Week, Day, and Schedule views; Jalali dates with smaller Gregorian day numbers; colored planned tasks, completed study sessions, and read-only Google Calendar events. Week/Day are agenda-style in this first pass rather than the full drag-and-drop hour grid of Google Calendar.
-- **Time Box:** three daily priorities, a brain dump that can be converted into tasks, non-study activities, unscheduled tasks, and a half-hour timeline from 07:00 to 23:00. Tap a slot to create a time block. Each task has an explicit “Track with study timer and study goals” checkbox. Leave it off for personal/work/exercise activities; turn it on for study tasks. Only tracked study tasks can launch the Pomodoro tracker and count toward study hours. This first native pass does not yet include drag-and-drop rescheduling.
-- **Pomodoro:** configurable focus, short-break, long-break, and long-break cadence. The countdown target produces a sound/vibration notification, but the timer continues into overtime until manually finished. Focus time is saved as an actual study session. A partial CPU wake lock is held only until the target alert is due, then released during overtime; this improves alert timing with the screen off but uses extra battery during the countdown.
+- **Dashboard:** daily and weekly study goals, a year-long GitHub/Anki-style study heatmap with clickable days and streak statistics, today's task preview, and timer controls.
+- **Calendar:** Month, Week, Day, and Schedule views; Week is the default and Week/Day show a Google Calendar-style hour grid with positioned event blocks, all-day items, a Saturday-first week, and synchronized horizontal scrolling. Jalali dates are primary, with Gregorian dates secondary.
+- **Time Box:** three daily priorities, a brain dump that can be converted into tasks, non-study activities, unscheduled tasks, and a half-hour timeline from 07:00 to 23:00. Tap a row for 30 minutes, or long-press and drag across rows to select a longer block before naming it. Each task has an explicit “Track with study timer and study goals” checkbox. Only tracked study tasks can launch the Pomodoro tracker and count toward study hours.
+- **Pomodoro:** configurable focus, short-break, long-break, and long-break cadence. While active, a circular clock shows elapsed time around the dial and remaining time in its center; overtime is shown after the target. The target produces a sound/vibration notification, but the timer continues until manually finished. Focus time is saved as an actual study session.
 - **Study records:** subject, task, course, chapter, project, notes, tags, subject-based colors, per-session color override, manual entry with Jalali date/time, edit, and delete.
 - **Goals:** adjustable daily and weekly goals. When a weekly target is reached, the suggested targets rise gradually (daily +5 min and weekly +30 min), within sensible caps.
 - **Local persistence:** Room database on the phone. Android cloud/device backup is disabled; JSON export/import is available, including a best-effort importer for the older Time Box JSON export. Study goals and timer settings are included in Daymark backups.
@@ -103,3 +103,13 @@ If the build fails in `:app:kspDebugKotlin` with `unexpected jvm signature V`,
 make sure all Room artifacts use the same modern version. This project pins
 Room runtime, KTX, and compiler to **2.8.5**, which supports Kotlin 2.x with
 KSP2. Do not mix Room compiler 2.6.x with Kotlin 2.1/KSP2.
+
+
+## Latest interface changes
+
+- The Calendar tab now opens in **Week** view and renders a vertically scrollable hour grid from 06:00 to midnight. Switch to **Day** for a wider single-day grid; Month and Schedule remain available.
+- The dashboard heatmap covers roughly one year, with seven day rows, Saturday-first columns, four green activity levels, muted future cells for scheduled study blocks, clickable day summaries, and streak/average/active-day statistics. Only recorded study sessions contribute to the green intensity and study statistics.
+- In Time Box, tap a half-hour row for a 30-minute block or long-press and drag to choose a longer range. The selected start time and duration are prefilled in the task editor.
+- The active Pomodoro timer uses a circular progress dial with elapsed time and remaining/overtime text.
+
+These interface changes are implemented in the source, but this archive has not yet been built or run on a device in this environment. Re-run the GitHub Actions build and test the gestures, scrolling, and timer rendering on the target phone.

@@ -2,6 +2,7 @@ package com.sepehr.timebox
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +20,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,6 +54,9 @@ fun TimeboxScreen(
     var brainDump by remember(dayKey) { mutableStateOf("") }
     var showTaskDialog by remember { mutableStateOf(false) }
     var taskStartMinute by remember { mutableStateOf<Int?>(null) }
+    var taskDurationMinutes by remember { mutableIntStateOf(30) }
+    var dragStartIndex by remember(dayKey) { mutableIntStateOf(-1) }
+    var dragEndIndex by remember(dayKey) { mutableIntStateOf(-1) }
     var editingTask by remember { mutableStateOf<PlannedTaskEntity?>(null) }
     var showBrainDumpTask by remember { mutableStateOf(false) }
 
@@ -77,7 +83,7 @@ fun TimeboxScreen(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip(onClick = { onDateSelected(LocalDate.now()) }, label = { Text("Today") })
-            AssistChip(onClick = { showTaskDialog = true; taskStartMinute = null }, label = { Text("Add task") }, leadingIcon = { Icon(Icons.Default.Add, null, Modifier.size(16.dp)) })
+            AssistChip(onClick = { showTaskDialog = true; taskStartMinute = null; taskDurationMinutes = 30 }, label = { Text("Add task") }, leadingIcon = { Icon(Icons.Default.Add, null, Modifier.size(16.dp)) })
             AssistChip(onClick = { onQuickStart("General") }, enabled = !activeTimer, label = { Text("Quick focus") }, leadingIcon = { Icon(Icons.Default.PlayArrow, null, Modifier.size(16.dp)) })
         }
 
@@ -127,27 +133,67 @@ fun TimeboxScreen(
         }
 
         Text("Day timeline", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        Text("Tap an empty half-hour slot to add a task. Planned time stays separate from actual focus time.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            for (minute in 7 * 60 until 23 * 60 step 30) {
-                val atSlot = tasks.filter { it.startMinute == minute }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                    Text(formatTime(minute), modifier = Modifier.width(54.dp).padding(top = 10.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Column(Modifier.weight(1f)) {
+        Text("Tap a half-hour row for a 30-minute block, or long-press and drag across rows to select a longer time range.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val slotHeight = 48.dp
+        val slotHeightPx = with(LocalDensity.current) { slotHeight.toPx() }
+        Box(
+            Modifier.fillMaxWidth().pointerInput(dayKey, slotHeightPx) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { offset ->
+                        val index = (offset.y / slotHeightPx).toInt().coerceIn(0, 31)
+                        dragStartIndex = index
+                        dragEndIndex = index
+                    },
+                    onDrag = { change, _ ->
+                        dragEndIndex = (change.position.y / slotHeightPx).toInt().coerceIn(0, 31)
+                        change.consume()
+                    },
+                    onDragEnd = {
+                        if (dragStartIndex >= 0) {
+                            val first = minOf(dragStartIndex, dragEndIndex).coerceIn(0, 31)
+                            val last = maxOf(dragStartIndex, dragEndIndex).coerceIn(first, 31)
+                            taskStartMinute = 7 * 60 + first * 30
+                            taskDurationMinutes = (last - first + 1) * 30
+                            showTaskDialog = true
+                        }
+                        dragStartIndex = -1
+                        dragEndIndex = -1
+                    },
+                    onDragCancel = {
+                        dragStartIndex = -1
+                        dragEndIndex = -1
+                    }
+                )
+            }
+        ) {
+            Column {
+                for (slotIndex in 0 until 32) {
+                    val minute = 7 * 60 + slotIndex * 30
+                    val atSlot = tasks.filter { it.startMinute == minute }
+                    val firstSelected = if (dragStartIndex >= 0) minOf(dragStartIndex, dragEndIndex) else -1
+                    val lastSelected = if (dragStartIndex >= 0) maxOf(dragStartIndex, dragEndIndex) else -1
+                    val isSelected = slotIndex in firstSelected..lastSelected && firstSelected >= 0
+                    Row(Modifier.fillMaxWidth().height(slotHeight), verticalAlignment = Alignment.CenterVertically) {
+                        Text(formatTime(minute), modifier = Modifier.width(54.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (atSlot.isEmpty()) {
                             Surface(
-                                modifier = Modifier.fillMaxWidth().height(42.dp).clickable { taskStartMinute = minute; showTaskDialog = true },
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .38f),
+                                modifier = Modifier.weight(1f).fillMaxHeight().padding(vertical = 2.dp)
+                                    .clickable {
+                                        taskStartMinute = minute
+                                        taskDurationMinutes = 30
+                                        showTaskDialog = true
+                                    },
+                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .38f),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Add, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
+                                    Icon(Icons.Default.Add, null, tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
                                     Spacer(Modifier.width(7.dp))
-                                    Text("Add a time block", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                                    Text(if (isSelected) "Selected" else "Add a time block", color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 atSlot.forEach { task ->
                                     TaskCard(task, activeTimer, compact = true, canStartFocus = task.trackAsStudy, onToggle = { scope.launch(Dispatchers.IO) { database.plannedTaskDao().setCompleted(task.id, !task.completed) } }, onStart = { onStartTask(task, task.category) }, onEdit = { editingTask = task }, onDelete = { scope.launch(Dispatchers.IO) { database.plannedTaskDao().delete(task.id) } })
                                 }
@@ -164,6 +210,7 @@ fun TimeboxScreen(
             initial = null,
             initialDateEpochDay = dayKey,
             initialMinute = taskStartMinute,
+            initialDurationMinutes = taskDurationMinutes,
             onDismiss = { showTaskDialog = false },
             onSave = { task -> scope.launch(Dispatchers.IO) { database.plannedTaskDao().insert(task) }; showTaskDialog = false }
         )
@@ -173,6 +220,7 @@ fun TimeboxScreen(
             initial = task,
             initialDateEpochDay = dayKey,
             initialMinute = task.startMinute,
+            initialDurationMinutes = task.durationMinutes,
             onDismiss = { editingTask = null },
             onSave = { edited -> scope.launch(Dispatchers.IO) { database.plannedTaskDao().update(edited.id, edited.title, edited.description, edited.category, edited.dateEpochDay, edited.startMinute, edited.durationMinutes, edited.priority, edited.trackAsStudy) }; editingTask = null }
         )
@@ -242,16 +290,17 @@ private fun TaskEditorDialog(
     initial: PlannedTaskEntity?,
     initialDateEpochDay: Long,
     initialMinute: Int?,
+    initialDurationMinutes: Int = 30,
     onDismiss: () -> Unit,
     onSave: (PlannedTaskEntity) -> Unit
 ) {
-    var title by remember(initial?.id) { mutableStateOf(initial?.title.orEmpty()) }
-    var description by remember(initial?.id) { mutableStateOf(initial?.description.orEmpty()) }
-    var category by remember(initial?.id) { mutableStateOf(initial?.category ?: "Personal") }
-    var duration by remember(initial?.id) { mutableStateOf((initial?.durationMinutes ?: 30).toString()) }
-    var priority by remember(initial?.id) { mutableIntStateOf(initial?.priority ?: 0) }
-    var trackAsStudy by remember(initial?.id) { mutableStateOf(initial?.trackAsStudy ?: false) }
-    var time by remember(initial?.id) { mutableStateOf(initial?.startMinute?.let(::formatTime) ?: initialMinute?.let(::formatTime).orEmpty()) }
+    var title by remember(initial?.id, initialMinute, initialDurationMinutes) { mutableStateOf(initial?.title.orEmpty()) }
+    var description by remember(initial?.id, initialMinute, initialDurationMinutes) { mutableStateOf(initial?.description.orEmpty()) }
+    var category by remember(initial?.id, initialMinute, initialDurationMinutes) { mutableStateOf(initial?.category ?: "Personal") }
+    var duration by remember(initial?.id, initialMinute, initialDurationMinutes) { mutableStateOf((initial?.durationMinutes ?: initialDurationMinutes).toString()) }
+    var priority by remember(initial?.id, initialMinute, initialDurationMinutes) { mutableIntStateOf(initial?.priority ?: 0) }
+    var trackAsStudy by remember(initial?.id, initialMinute, initialDurationMinutes) { mutableStateOf(initial?.trackAsStudy ?: false) }
+    var time by remember(initial?.id, initialMinute, initialDurationMinutes) { mutableStateOf(initial?.startMinute?.let(::formatTime) ?: initialMinute?.let(::formatTime).orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "New task" else "Edit task") },
@@ -285,7 +334,7 @@ private fun TaskEditorDialog(
                     category = category.ifBlank { "Personal" },
                     dateEpochDay = initial?.dateEpochDay ?: initialDateEpochDay,
                     startMinute = startMinute,
-                    durationMinutes = duration.toIntOrNull()?.coerceIn(15, 720) ?: 30,
+                    durationMinutes = duration.toIntOrNull()?.coerceIn(15, 960) ?: 30,
                     priority = priority,
                     completed = initial?.completed ?: false,
                     brainDump = false,
