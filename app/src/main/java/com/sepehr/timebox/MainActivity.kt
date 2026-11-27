@@ -245,6 +245,7 @@ private fun DaymarkApp(
                 sessions = sessions,
                 tasks = tasks,
                 todayPlan = todayPlan,
+                subjects = subjects,
                 activeTimer = active,
                 elapsedSeconds = elapsed,
                 targetSeconds = target,
