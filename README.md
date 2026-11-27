@@ -96,3 +96,10 @@ On macOS, use `base64 < ~/.android/debug.keystore` (without `-w 0`). Keep the ke
 ## Package
 
 `com.sepehr.timebox`
+
+### Build fix: Room/KSP compatibility
+
+If the build fails in `:app:kspDebugKotlin` with `unexpected jvm signature V`,
+make sure all Room artifacts use the same modern version. This project pins
+Room runtime, KTX, and compiler to **2.8.5**, which supports Kotlin 2.x with
+KSP2. Do not mix Room compiler 2.6.x with Kotlin 2.1/KSP2.
