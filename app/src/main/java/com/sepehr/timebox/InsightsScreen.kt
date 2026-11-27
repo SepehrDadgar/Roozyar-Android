@@ -65,7 +65,7 @@ fun InsightsScreen(
                     Text("Study activity", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Text("${currentStudyStreak(sessions)} day streak", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
-                ActivityHeatmap(sessions, 28)
+                ActivityHeatmap(sessions = sessions)
                 Text("Your activity is based on completed sessions, not planned time.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
