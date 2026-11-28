@@ -57,24 +57,24 @@ Google Calendar integration needs an OAuth client created in **your own** Google
    com.sepehr.timebox
    ```
 
-5. Add the SHA-1 certificate fingerprint for the key that signs the APK you install.
-   - The GitHub Actions log prints the debug-keystore SHA-1.
-   - For a stable certificate across CI builds, create a persistent debug keystore and add its base64 contents as the GitHub repository secret `ANDROID_DEBUG_KEYSTORE_BASE64`. The workflow restores it before building.
-   - Without that secret, each fresh GitHub runner may generate its own debug key. In that case, the APK signature can change between workflow runs, and the Google OAuth Android client fingerprint may need updating.
+5. Add the SHA-1 certificate fingerprint of the key that signs the APK you install.
+   - Debug builds are signed with the fixed key in `app/debug.keystore`, so the SHA-1 is the same for every build:
+
+     ```text
+     CF:81:CF:E6:FE:CA:AE:00:70:9F:5F:C3:42:1E:E8:42:F6:3B:55:C8
+     ```
+
+   - The app also shows its package name and SHA-1 in **Settings → Google Calendar → Having trouble connecting?**, with copy buttons. Use that to double-check what is actually installed.
 6. Install the APK, open **Settings → Google Calendar → Connect account**, and grant read-only calendar access.
 7. Tap **Sync**. Choose which of your calendars are visible in Settings.
 
 The app uses Android `AuthorizationClient` to request `https://www.googleapis.com/auth/calendar.readonly` plus OpenID user-info scopes to identify the one linked account. It does not use the deprecated legacy Google Sign-In flow or GoogleAuthUtil. It does not create, edit, or delete events in Google Calendar. The current sync window is approximately 45 days in the past through 240 days in the future. Sync is manual in this first build.
 
-### Stable debug keystore secret
+### About the committed debug keystore
 
-If you already have a keystore, base64-encode it and save the output as the repository secret `ANDROID_DEBUG_KEYSTORE_BASE64`. On Linux/macOS:
+`app/debug.keystore` is a throwaway debug key (alias `androiddebugkey`, password `android`). It exists so the signature does not change between CI runs. Do not use it for a Play Store release; create a separate release keystore for that and keep it private.
 
-```bash
-base64 -w 0 ~/.android/debug.keystore
-```
-
-On macOS, use `base64 < ~/.android/debug.keystore` (without `-w 0`). Keep the keystore private; do not commit it to the repository. The starter workflow uses the standard Android debug-keystore alias/password when restoring this secret (`androiddebugkey` / `android`).
+Android refuses to update an app over a build signed with a different key. When you first install a build signed with this key, uninstall the old one (export a backup from Settings first if it holds data).
 
 ## App architecture
 

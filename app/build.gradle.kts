@@ -17,6 +17,18 @@ android {
         versionName = "0.1.0"
     }
 
+    // A fixed debug key (app/debug.keystore) so every build, on CI or locally, has the same SHA-1.
+    // Google only lets the app connect to Google Calendar when package name + SHA-1 match your OAuth client.
+    // This is the throwaway debug key with the standard debug password, not a release key.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

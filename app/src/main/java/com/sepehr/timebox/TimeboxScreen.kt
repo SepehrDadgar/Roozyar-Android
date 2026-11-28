@@ -34,6 +34,7 @@ import com.sepehr.timebox.data.PlannedTaskEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 fun TimeboxScreen(
@@ -57,8 +58,24 @@ fun TimeboxScreen(
     var showTaskDialog by remember { mutableStateOf(false) }
     var taskStartMinute by remember { mutableStateOf<Int?>(null) }
     var taskDurationMinutes by remember { mutableIntStateOf(30) }
-    var dragStartIndex by remember(dayKey) { mutableIntStateOf(-1) }
-    var dragEndIndex by remember(dayKey) { mutableIntStateOf(-1) }
+    var actionTask by remember { mutableStateOf<PlannedTaskEntity?>(null) }
+    val hourHeight = rememberHourHeightState()
+    val pageScroll = rememberScrollState()
+    val zone = ZoneId.systemDefault()
+    val timelineEvents = remember(tasks, selectedDate) {
+        tasks.filter { it.startMinute != null }.map { task ->
+            val start = selectedDate.atStartOfDay(zone).plusMinutes(task.startMinute!!.toLong()).toInstant().toEpochMilli()
+            GridEvent(
+                title = task.title,
+                subtitle = "${task.category} · ${task.durationMinutes} min",
+                startMillis = start,
+                endMillis = start + task.durationMinutes * 60_000L,
+                colorHex = categoryColor(task.category),
+                done = task.completed,
+                tag = task
+            )
+        }
+    }
     var editingTask by remember { mutableStateOf<PlannedTaskEntity?>(null) }
     var showBrainDumpTask by remember { mutableStateOf(false) }
 
@@ -74,7 +91,7 @@ fun TimeboxScreen(
         }
     }
 
-    ScreenColumn(modifier) {
+    ScreenColumn(modifier, scrollState = pageScroll) {
         ScreenHeader(
             title = "Time Box",
             subtitle = JalaliDate.from(selectedDate).format(),
@@ -117,7 +134,7 @@ fun TimeboxScreen(
             SectionHeader("Your tasks", supporting = "${tasks.count { it.completed }}/${tasks.size} done")
             val unscheduled = tasks.filter { it.startMinute == null }
             if (unscheduled.isEmpty()) {
-                EmptyHint(if (tasks.isEmpty()) "No tasks yet. Add a task, or tap a half-hour slot below to time-box it." else "Everything is on the timeline. Add a task above, or tap a slot below.")
+                EmptyHint(if (tasks.isEmpty()) "No tasks yet. Add a task, or long-press and drag on the timeline below to time-box one." else "Everything is on the timeline. Tap a block to complete, edit or delete it.")
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(Space.tight)) {
                     unscheduled.forEach { task ->
@@ -127,78 +144,28 @@ fun TimeboxScreen(
             }
         }
 
-        DaymarkCard {
-            SectionHeader("Day timeline")
-            Text("Tap a half-hour row for a 30-minute block, or long-press and drag across rows to select a longer time range.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            val slotHeight = 48.dp
-            val slotHeightPx = with(LocalDensity.current) { slotHeight.toPx() }
-            Box(
-                Modifier.fillMaxWidth().pointerInput(dayKey, slotHeightPx) {
-                    detectDragGesturesAfterLongPress(
-                        onDragStart = { offset ->
-                            val index = (offset.y / slotHeightPx).toInt().coerceIn(0, 31)
-                            dragStartIndex = index
-                            dragEndIndex = index
-                        },
-                        onDrag = { change, _ ->
-                            dragEndIndex = (change.position.y / slotHeightPx).toInt().coerceIn(0, 31)
-                            change.consume()
-                        },
-                        onDragEnd = {
-                            if (dragStartIndex >= 0) {
-                                val first = minOf(dragStartIndex, dragEndIndex).coerceIn(0, 31)
-                                val last = maxOf(dragStartIndex, dragEndIndex).coerceIn(first, 31)
-                                taskStartMinute = 7 * 60 + first * 30
-                                taskDurationMinutes = (last - first + 1) * 30
-                                showTaskDialog = true
-                            }
-                            dragStartIndex = -1
-                            dragEndIndex = -1
-                        },
-                        onDragCancel = {
-                            dragStartIndex = -1
-                            dragEndIndex = -1
-                        }
-                    )
-                }
-            ) {
-                Column {
-                    for (slotIndex in 0 until 32) {
-                        val minute = 7 * 60 + slotIndex * 30
-                        val atSlot = tasks.filter { it.startMinute == minute }
-                        val firstSelected = if (dragStartIndex >= 0) minOf(dragStartIndex, dragEndIndex) else -1
-                        val lastSelected = if (dragStartIndex >= 0) maxOf(dragStartIndex, dragEndIndex) else -1
-                        val isSelected = slotIndex in firstSelected..lastSelected && firstSelected >= 0
-                        Row(Modifier.fillMaxWidth().height(slotHeight), verticalAlignment = Alignment.CenterVertically) {
-                            Text(formatTime(minute), modifier = Modifier.width(54.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (atSlot.isEmpty()) {
-                                Surface(
-                                    modifier = Modifier.weight(1f).fillMaxHeight().padding(vertical = 2.dp)
-                                        .clickable {
-                                            taskStartMinute = minute
-                                            taskDurationMinutes = 30
-                                            showTaskDialog = true
-                                        },
-                                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-                                    shape = MaterialTheme.shapes.small
-                                ) {
-                                    Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.Add, null, tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
-                                        Spacer(Modifier.width(7.dp))
-                                        Text(if (isSelected) "Selected" else "Add a time block", color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-                                    }
-                                }
-                            } else {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    atSlot.forEach { task ->
-                                        TaskCard(task, activeTimer, compact = true, canStartFocus = task.trackAsStudy, onToggle = { scope.launch(Dispatchers.IO) { database.plannedTaskDao().setCompleted(task.id, !task.completed) } }, onStart = { onStartTask(task, task.category) }, onEdit = { editingTask = task }, onDelete = { scope.launch(Dispatchers.IO) { database.plannedTaskDao().delete(task.id) } })
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+        DaymarkCard(contentPadding = PaddingValues(0.dp), verticalSpacing = 0.dp) {
+            Column(Modifier.padding(start = Space.card, end = Space.card, top = Space.card, bottom = Space.tight), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SectionHeader("Day timeline")
+                Text("Long-press and drag to choose hours. Pinch with two fingers to zoom.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            TimeGrid(
+                dates = listOf(selectedDate),
+                events = timelineEvents,
+                hourHeight = hourHeight.value,
+                onHourHeightChange = { hourHeight.value = it },
+                scrollState = pageScroll,
+                selfScroll = false,
+                startHour = 6,
+                endHour = 24,
+                showDayHeader = false,
+                onEventClick = { event -> actionTask = event.tag as? PlannedTaskEntity },
+                onRangeSelected = { _, startMinute, durationMinutes ->
+                    taskStartMinute = startMinute
+                    taskDurationMinutes = durationMinutes
+                    showTaskDialog = true
+                }
+            )
         }
     }
 
@@ -220,6 +187,17 @@ fun TimeboxScreen(
             initialDurationMinutes = task.durationMinutes,
             onDismiss = { editingTask = null },
             onSave = { edited -> scope.launch(Dispatchers.IO) { database.plannedTaskDao().update(edited.id, edited.title, edited.description, edited.category, edited.dateEpochDay, edited.startMinute, edited.durationMinutes, edited.priority, edited.trackAsStudy) }; editingTask = null }
+        )
+    }
+    actionTask?.let { task ->
+        TaskActionsDialog(
+            task = task,
+            activeTimer = activeTimer,
+            onToggle = { scope.launch(Dispatchers.IO) { database.plannedTaskDao().setCompleted(task.id, !task.completed) } },
+            onStart = { onStartTask(task, task.category) },
+            onEdit = { editingTask = task },
+            onDelete = { scope.launch(Dispatchers.IO) { database.plannedTaskDao().delete(task.id) } },
+            onDismiss = { actionTask = null }
         )
     }
     if (showBrainDumpTask) {
@@ -287,7 +265,57 @@ private fun TaskCard(
 }
 
 @Composable
-private fun TaskEditorDialog(
+private fun TaskActionsDialog(
+    task: PlannedTaskEntity,
+    activeTimer: Boolean,
+    onToggle: () -> Unit,
+    onStart: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(task.title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "${task.category} · ${task.startMinute?.let(::formatTime) ?: "Unscheduled"} · ${task.durationMinutes} min",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (task.description.isNotBlank()) Text(task.description, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(Space.tight))
+                TextButton(onClick = { onToggle(); onDismiss() }) {
+                    Icon(if (task.completed) Icons.Default.RadioButtonUnchecked else Icons.Default.CheckCircle, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (task.completed) "Mark as not done" else "Mark as done")
+                }
+                if (task.trackAsStudy) {
+                    TextButton(onClick = { onStart(); onDismiss() }, enabled = !activeTimer) {
+                        Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Start focus session")
+                    }
+                }
+                TextButton(onClick = { onEdit(); onDismiss() }) {
+                    Icon(Icons.Default.Edit, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Edit")
+                }
+                TextButton(onClick = { onDelete(); onDismiss() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    Icon(Icons.Default.Delete, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Delete")
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
+}
+
+@Composable
+internal fun TaskEditorDialog(
     initial: PlannedTaskEntity?,
     initialDateEpochDay: Long,
     initialMinute: Int?,
@@ -311,7 +339,7 @@ private fun TaskEditorDialog(
                 OutlinedTextField(category, { category = it }, label = { Text("Category / subject") }, singleLine = true)
                 OutlinedTextField(description, { description = it }, label = { Text("Notes") }, minLines = 2)
                 OutlinedTextField(duration, { duration = it.filter(Char::isDigit).take(3) }, label = { Text("Estimated minutes") }, singleLine = true)
-                OutlinedTextField(time, { time = it }, label = { Text("Start time (HH:mm, 00 or 30, optional)") }, singleLine = true, placeholder = { Text("e.g. 09:30") })
+                OutlinedTextField(time, { time = it }, label = { Text("Start time (HH:mm, optional)") }, singleLine = true, placeholder = { Text("e.g. 09:30") })
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = trackAsStudy, onCheckedChange = { trackAsStudy = it })
                     Text("Track with study timer and study goals", style = MaterialTheme.typography.bodySmall)
@@ -353,5 +381,5 @@ private fun parseTimeInput(value: String): Int? = runCatching {
     val parts = value.split(":")
     val hour = parts[0].toInt()
     val minute = parts[1].toInt()
-    (hour * 60 + minute).takeIf { hour in 0..23 && minute in listOf(0, 30) }
+    (hour * 60 + minute).takeIf { hour in 0..23 && minute in 0..59 }
 }.getOrNull()

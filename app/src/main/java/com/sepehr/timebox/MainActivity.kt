@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
                 Toast.makeText(this, "Google authorization failed: ${error.message}", Toast.LENGTH_LONG).show()
             }
         } else {
-            Toast.makeText(this, "Google Calendar authorization was canceled", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Google Calendar authorization was canceled. If Google showed an error, open Settings > Google Calendar > \"Having trouble connecting?\"", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -282,7 +282,10 @@ private fun DaymarkApp(
                 sessions = sessions,
                 tasks = tasks,
                 googleEvents = visibleEvents,
-                calendars = calendars
+                calendars = calendars,
+                onCreateTask = { task ->
+                    coroutineScope.launch(Dispatchers.IO) { database.plannedTaskDao().insert(task) }
+                }
             )
             MainTab.TIMEBOX -> TimeboxScreen(
                 modifier = Modifier.padding(padding),

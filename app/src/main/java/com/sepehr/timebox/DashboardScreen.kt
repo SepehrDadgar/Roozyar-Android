@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
@@ -304,15 +305,17 @@ fun ActivityHeatmap(sessions: List<StudySessionEntity>, tasks: List<PlannedTaskE
     val emptyCell = MaterialTheme.colorScheme.surfaceVariant
     val plannedCell = MaterialTheme.colorScheme.outlineVariant
     val progressColor = MaterialTheme.colorScheme.tertiary
+    // Explicit line height: the default text style's 24sp line height was clipping these tiny labels.
+    val heatmapLabelStyle = TextStyle(fontSize = 9.sp, lineHeight = 10.sp)
     val ramp = listOf(.35f, .6f, .82f, 1f).map { lerp(emptyCell, progressColor, it) }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.width(25.dp)) {
+            Column(Modifier.width(32.dp)) {
                 Spacer(Modifier.height(15.dp))
                 listOf("Sat", "", "Mon", "", "Wed", "", "Fri").forEach { label ->
-                    Box(Modifier.height(13.dp), contentAlignment = Alignment.CenterStart) {
-                        if (label.isNotEmpty()) Text(label, fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(Modifier.height(13.dp).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                        if (label.isNotEmpty()) Text(label, modifier = Modifier.wrapContentHeight(Alignment.CenterVertically, unbounded = true), style = heatmapLabelStyle, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -325,7 +328,7 @@ fun ActivityHeatmap(sessions: List<StudySessionEntity>, tasks: List<PlannedTaskE
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Box(Modifier.width(10.dp).height(12.dp), contentAlignment = Alignment.CenterStart) {
                             monthStart?.let {
-                                Text(it.month.name.take(3).lowercase().replaceFirstChar(Char::uppercase), modifier = Modifier.width(28.dp), fontSize = 8.sp, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(it.month.name.take(3).lowercase().replaceFirstChar(Char::uppercase), modifier = Modifier.requiredWidth(34.dp).wrapContentHeight(Alignment.CenterVertically, unbounded = true), style = heatmapLabelStyle, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         week.forEach { date ->

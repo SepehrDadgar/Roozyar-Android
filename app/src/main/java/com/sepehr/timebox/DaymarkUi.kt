@@ -1,6 +1,7 @@
 package com.sepehr.timebox
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,14 +56,15 @@ enum class CardTone {
 fun ScreenColumn(
     modifier: Modifier = Modifier,
     scroll: Boolean = true,
+    scrollState: ScrollState = rememberScrollState(),
+    spacing: Dp = Space.section,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val scrollState = rememberScrollState()
     val base = modifier.fillMaxSize()
     Column(
         (if (scroll) base.verticalScroll(scrollState) else base)
             .padding(start = Space.screen, end = Space.screen, top = Space.tight, bottom = Space.section),
-        verticalArrangement = Arrangement.spacedBy(Space.section),
+        verticalArrangement = Arrangement.spacedBy(spacing),
         content = content
     )
 }
@@ -248,13 +250,15 @@ fun SegmentedTabs(
                     .clip(CircleShape)
                     .background(if (selected) scheme.surface else Color.Transparent)
                     .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = 8.dp, horizontal = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
                     color = if (selected) scheme.onSurface else scheme.onSurfaceVariant
                 )
             }
