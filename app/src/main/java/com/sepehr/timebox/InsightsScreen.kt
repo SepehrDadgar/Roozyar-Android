@@ -117,7 +117,7 @@ fun InsightsScreen(
 
 @Composable
 private fun SessionHistoryCard(session: StudySessionEntity, onEdit: () -> Unit, onDelete: () -> Unit) {
-    AccentCard(accent = parseHexColor(session.subjectColor)) {
+    AccentCard(accent = parseHexColor(session.subjectColor), onClick = onEdit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(session.taskTitle.ifBlank { session.subjectName }, style = MaterialTheme.typography.titleSmall)
             Text(listOf(session.subjectName, session.course, session.chapter, session.project).filter { it.isNotBlank() }.joinToString(" · ") + " · ${formatMinutes(session.actualSeconds)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -146,7 +146,7 @@ private fun ManualSessionDialog(subjects: List<SubjectEntity>, onDismiss: () -> 
         onDismissRequest = onDismiss,
         title = { Text("Add past session") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(subject, { subject = it; chosenColor = null }, label = { Text("Subject") }, singleLine = true)
                 Text("Block color", style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -182,7 +182,7 @@ private fun ManualSessionDialog(subjects: List<SubjectEntity>, onDismiss: () -> 
 }
 
 @Composable
-private fun EditSessionDialog(session: StudySessionEntity, onDismiss: () -> Unit, onSave: (StudySessionEntity) -> Unit) {
+internal fun EditSessionDialog(session: StudySessionEntity, onDismiss: () -> Unit, onSave: (StudySessionEntity) -> Unit) {
     var subject by remember(session.id) { mutableStateOf(session.subjectName) }
     var task by remember(session.id) { mutableStateOf(session.taskTitle) }
     var course by remember(session.id) { mutableStateOf(session.course) }
@@ -200,7 +200,7 @@ private fun EditSessionDialog(session: StudySessionEntity, onDismiss: () -> Unit
         onDismissRequest = onDismiss,
         title = { Text("Edit session") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(subject, { subject = it }, label = { Text("Subject") }, singleLine = true)
                 Text("Block color", style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {

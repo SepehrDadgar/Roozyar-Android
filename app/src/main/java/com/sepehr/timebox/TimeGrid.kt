@@ -212,7 +212,9 @@ fun TimeGrid(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            JalaliDate.weekdayName(date.saturdayBasedDayIndex()),
+                            if (dates.size <= 3) JalaliDate.weekdayName(date.saturdayBasedDayIndex()) else JalaliDate.weekdayShort(date.saturdayBasedDayIndex()),
+                            maxLines = 1,
+                            softWrap = false,
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isToday) scheme.primary else scheme.onSurfaceVariant
                         )

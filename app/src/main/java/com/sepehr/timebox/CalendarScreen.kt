@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sepehr.timebox.calendar.JalaliDate
 import com.sepehr.timebox.calendar.saturdayBasedDayIndex
+import com.sepehr.timebox.data.AppDatabase
 import com.sepehr.timebox.data.GoogleCalendarEntity
 import com.sepehr.timebox.data.GoogleEventEntity
 import com.sepehr.timebox.data.PlannedTaskEntity
@@ -45,7 +46,8 @@ private data class CalendarEntry(
     val endMillis: Long,
     val color: String,
     val allDay: Boolean = false,
-    val source: String
+    val source: String,
+    val tag: Any? = null
 )
 
 @Composable
@@ -57,7 +59,10 @@ fun CalendarScreen(
     tasks: List<PlannedTaskEntity>,
     googleEvents: List<GoogleEventEntity>,
     calendars: List<GoogleCalendarEntity>,
-    onCreateTask: (PlannedTaskEntity) -> Unit
+    onCreateTask: (PlannedTaskEntity) -> Unit,
+    database: AppDatabase,
+    activeTimer: Boolean,
+    onStartTask: (PlannedTaskEntity, String) -> Unit
 ) {
     // 3 days is the default: wide enough to read titles, narrow enough to see what is coming.
     var view by remember { mutableStateOf(PlannerCalendarView.THREE_DAY) }
@@ -72,7 +77,8 @@ fun CalendarScreen(
                     startMillis = session.startEpochMillis,
                     endMillis = session.endEpochMillis,
                     color = session.subjectColor,
-                    source = "Study"
+                    source = "Study",
+                    tag = session
                 ))
             }
             tasks.filter { it.startMinute != null }.forEach { task ->
@@ -84,7 +90,8 @@ fun CalendarScreen(
                     startMillis = start,
                     endMillis = start + task.durationMinutes * 60_000L,
                     color = categoryColor(task.category),
-                    source = "Plan"
+                    source = "Plan",
+                    tag = task
                 ))
             }
             val visibleCalendarMap = calendars.filter { it.visible }.associateBy { it.calendarId }
@@ -97,17 +104,19 @@ fun CalendarScreen(
                     endMillis = event.endEpochMillis,
                     color = event.color.ifBlank { calendar?.color ?: "#4285F4" },
                     allDay = event.allDay,
-                    source = "Google"
+                    source = "Google",
+                    tag = ReadOnlyEntry(event.title, calendar?.summary ?: "Google Calendar", event.startEpochMillis, event.endEpochMillis, event.allDay)
                 ))
             }
         }
     }
     val gridEvents = remember(entries) {
-        entries.map { GridEvent(it.title, it.subtitle, it.startMillis, it.endMillis, it.color, it.allDay) }
+        entries.map { GridEvent(it.title, it.subtitle, it.startMillis, it.endMillis, it.color, it.allDay, tag = it.tag) }
     }
     val hourHeight = rememberHourHeightState()
     val gridScroll = rememberScrollState()
     var newTaskRange by remember { mutableStateOf<Triple<LocalDate, Int, Int>?>(null) }
+    val actions = rememberEntryActionState()
 
     fun shift(direction: Int) {
         onDateSelected(
@@ -138,16 +147,19 @@ fun CalendarScreen(
         )
         when (view) {
             PlannerCalendarView.MONTH -> {
-                DaymarkCard(contentPadding = PaddingValues(10.dp)) {
-                    MonthCalendar(selectedDate = selectedDate, entries = entries, onSelect = onDateSelected)
-                }
                 val dayEntries = entries.filter {
                     Instant.ofEpochMilli(it.startMillis).atZone(zone).toLocalDate() == selectedDate
                 }.sortedBy { it.startMillis }
-                SectionHeader("${jalali.day} ${JalaliDate.monthName(jalali.month)}", trailing = {
-                    TextButton(onClick = { view = PlannerCalendarView.DAY }) { Text("Open day grid") }
-                })
-                AgendaList(dayEntries, selectedDate)
+                // The whole month page scrolls, so the day's list is never squeezed into a sliver.
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DaymarkCard(contentPadding = PaddingValues(10.dp)) {
+                        MonthCalendar(selectedDate = selectedDate, entries = entries, onSelect = onDateSelected)
+                    }
+                    SectionHeader("${JalaliDate.weekdayName(selectedDate.saturdayBasedDayIndex())} · ${jalali.day} ${JalaliDate.monthName(jalali.month)}", trailing = {
+                        TextButton(onClick = { view = PlannerCalendarView.DAY }) { Text("Open day grid") }
+                    })
+                    AgendaList(dayEntries) { actions.open(it.tag) }
+                }
             }
             PlannerCalendarView.WEEK, PlannerCalendarView.THREE_DAY, PlannerCalendarView.DAY -> {
                 val dates = when (view) {
@@ -167,6 +179,7 @@ fun CalendarScreen(
                         onHourHeightChange = { hourHeight.value = it },
                         scrollState = gridScroll,
                         selfScroll = true,
+                        onEventClick = { event -> actions.open(event.tag) },
                         onDateClick = { date ->
                             onDateSelected(date)
                             if (view != PlannerCalendarView.DAY) view = PlannerCalendarView.DAY
@@ -185,8 +198,8 @@ fun CalendarScreen(
                     items(upcoming) { entry ->
                         val date = Instant.ofEpochMilli(entry.startMillis).atZone(zone).toLocalDate()
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("${JalaliDate.from(date).format()} · ${date.dayOfWeek.name.lowercase().replaceFirstChar(Char::uppercase)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            AgendaEntry(entry)
+                            Text("${JalaliDate.from(date).format()} · ${JalaliDate.weekdayName(date.saturdayBasedDayIndex())}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            AgendaEntry(entry, onClick = { actions.open(entry.tag) })
                         }
                     }
                 }
@@ -204,6 +217,8 @@ fun CalendarScreen(
             onSave = { task -> onCreateTask(task); newTaskRange = null }
         )
     }
+
+    EntryActionDialogs(actions, database, activeTimer, onStartTask)
 }
 
 private fun entryTouchesDate(entry: CalendarEntry, date: LocalDate, zone: ZoneId): Boolean {
@@ -218,17 +233,18 @@ private fun MonthCalendar(selectedDate: LocalDate, entries: List<CalendarEntry>,
     val first = JalaliDate(j.year, j.month, 1).toLocalDate()
     val offset = first.saturdayBasedDayIndex()
     val dayCount = j.monthLength()
-    val cells = (0 until 42).map { index ->
+    val weekCount = (offset + dayCount + 6) / 7
+    val cells = (0 until weekCount * 7).map { index ->
         val day = index - offset + 1
         if (day in 1..dayCount) JalaliDate(j.year, j.month, day).toLocalDate() else null
     }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(Modifier.fillMaxWidth()) {
             (0..6).forEach { index ->
-                Text(JalaliDate.weekdayName(index), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text(JalaliDate.weekdayShort(index), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }
-        for (week in 0 until 6) {
+        for (week in 0 until weekCount) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 for (column in 0 until 7) {
                     val date = cells[week * 7 + column]
@@ -236,7 +252,7 @@ private fun MonthCalendar(selectedDate: LocalDate, entries: List<CalendarEntry>,
                     val isSelected = date == selectedDate
                     val isToday = date == LocalDate.now()
                     Column(
-                        Modifier.weight(1f).height(58.dp)
+                        Modifier.weight(1f).height(52.dp)
                             .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, MaterialTheme.shapes.small)
                             .then(if (isToday && !isSelected) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small) else Modifier)
                             .clip(MaterialTheme.shapes.small)
@@ -263,7 +279,7 @@ private fun MonthCalendar(selectedDate: LocalDate, entries: List<CalendarEntry>,
 }
 
 @Composable
-private fun AgendaList(entries: List<CalendarEntry>, date: LocalDate) {
+private fun AgendaList(entries: List<CalendarEntry>, onOpen: (CalendarEntry) -> Unit) {
     if (entries.isEmpty()) {
         DaymarkCard(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -272,18 +288,18 @@ private fun AgendaList(entries: List<CalendarEntry>, date: LocalDate) {
             }
         }
     } else {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.tight)) {
-            items(entries) { AgendaEntry(it) }
+        Column(verticalArrangement = Arrangement.spacedBy(Space.tight)) {
+            entries.forEach { entry -> AgendaEntry(entry, onClick = { onOpen(entry) }) }
         }
     }
 }
 
 @Composable
-private fun AgendaEntry(entry: CalendarEntry) {
+private fun AgendaEntry(entry: CalendarEntry, onClick: () -> Unit) {
     val zone = ZoneId.systemDefault()
     val start = Instant.ofEpochMilli(entry.startMillis).atZone(zone)
     val end = Instant.ofEpochMilli(entry.endMillis).atZone(zone)
-    AccentCard(accent = parseHexColor(entry.color)) {
+    AccentCard(accent = parseHexColor(entry.color), onClick = onClick) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(entry.title, style = MaterialTheme.typography.titleSmall)
             Text(entry.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

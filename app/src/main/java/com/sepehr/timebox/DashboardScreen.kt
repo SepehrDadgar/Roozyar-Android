@@ -22,6 +22,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sepehr.timebox.calendar.JalaliDate
 import com.sepehr.timebox.data.PlannedTaskEntity
+import com.sepehr.timebox.data.AppDatabase
 import com.sepehr.timebox.data.DailyPlanEntity
 import com.sepehr.timebox.data.StudySessionEntity
 import com.sepehr.timebox.data.SubjectEntity
@@ -60,7 +62,9 @@ fun DashboardScreen(
     onNewSession: (String, String, String, String, String, String, String, String) -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenTimebox: () -> Unit,
-    onFinishTimer: () -> Unit
+    onFinishTimer: () -> Unit,
+    database: AppDatabase,
+    onStartTask: (PlannedTaskEntity, String) -> Unit
 ) {
     val context = LocalContext.current
     val preferences = remember { context.getSharedPreferences("daymark_settings", 0) }
@@ -68,6 +72,7 @@ fun DashboardScreen(
     var weeklyGoal by remember { mutableIntStateOf(preferences.getInt("weekly_goal_minutes", 600)) }
     var showNewSession by remember { mutableStateOf(false) }
     var showGoalEditor by remember { mutableStateOf(false) }
+    val entryActions = rememberEntryActionState()
     val today = LocalDate.now()
     val zone = ZoneId.systemDefault()
     val todaySessions = sessions.filter { Instant.ofEpochMilli(it.startEpochMillis).atZone(zone).toLocalDate() == today }
@@ -196,7 +201,7 @@ fun DashboardScreen(
             } else {
                 if (priorities.isNotEmpty()) Hairline()
                 todayTasks.sortedWith(compareBy<PlannedTaskEntity> { it.startMinute ?: 1500 }.thenByDescending { it.priority }).take(5).forEach { task ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { entryActions.open(task) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Icon(if (task.completed) Icons.Default.CheckCircle else Icons.Default.ArrowForward, null, tint = if (task.completed) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         Column(Modifier.weight(1f)) {
                             Text(task.title, fontWeight = FontWeight.Medium)
@@ -230,7 +235,7 @@ fun DashboardScreen(
             onDismissRequest = { showGoalEditor = false },
             title = { Text("Study goals") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Daily goal: $dailyGoal minutes")
                     Slider(value = dailyGoal.toFloat(), onValueChange = { dailyGoal = it.toInt() }, valueRange = 15f..360f, steps = 22)
                     Text("Weekly goal: $weeklyGoal minutes")
@@ -247,6 +252,8 @@ fun DashboardScreen(
             dismissButton = { TextButton(onClick = { showGoalEditor = false }) { Text("Cancel") } }
         )
     }
+
+    EntryActionDialogs(entryActions, database, activeTimer, onStartTask)
 }
 
 @Composable
@@ -308,12 +315,18 @@ fun ActivityHeatmap(sessions: List<StudySessionEntity>, tasks: List<PlannedTaskE
     // Explicit line height: the default text style's 24sp line height was clipping these tiny labels.
     val heatmapLabelStyle = TextStyle(fontSize = 9.sp, lineHeight = 10.sp)
     val ramp = listOf(.35f, .6f, .82f, 1f).map { lerp(emptyCell, progressColor, it) }
+    // Jalali month name above the first week that contains the 1st of a Persian month.
+    val monthLabels = remember(weeks) {
+        weeks.map { week ->
+            week.map { JalaliDate.from(it) }.firstOrNull { it.day == 1 }?.let { JalaliDate.monthName(it.month) }
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.width(32.dp)) {
                 Spacer(Modifier.height(15.dp))
-                listOf("Sat", "", "Mon", "", "Wed", "", "Fri").forEach { label ->
+                (0..6).map { if (it % 2 == 0) JalaliDate.weekdayShort(it) else "" }.forEach { label ->
                     Box(Modifier.height(13.dp).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                         if (label.isNotEmpty()) Text(label, modifier = Modifier.wrapContentHeight(Alignment.CenterVertically, unbounded = true), style = heatmapLabelStyle, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -323,12 +336,11 @@ fun ActivityHeatmap(sessions: List<StudySessionEntity>, tasks: List<PlannedTaskE
                 Modifier.horizontalScroll(heatmapScroll),
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                weeks.forEach { week ->
-                    val monthStart = week.firstOrNull { it.dayOfMonth == 1 }
+                weeks.forEachIndexed { weekIndex, week ->
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Box(Modifier.width(10.dp).height(12.dp), contentAlignment = Alignment.CenterStart) {
-                            monthStart?.let {
-                                Text(it.month.name.take(3).lowercase().replaceFirstChar(Char::uppercase), modifier = Modifier.requiredWidth(34.dp).wrapContentHeight(Alignment.CenterVertically, unbounded = true), style = heatmapLabelStyle, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            monthLabels[weekIndex]?.let { label ->
+                                Text(label, modifier = Modifier.requiredWidth(46.dp).wrapContentHeight(Alignment.CenterVertically, unbounded = true), style = heatmapLabelStyle, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         week.forEach { date ->
@@ -382,7 +394,7 @@ fun ActivityHeatmap(sessions: List<StudySessionEntity>, tasks: List<PlannedTaskE
             onDismissRequest = { selectedDay = null },
             title = { Text("${JalaliDate.from(date).format()} · ${date.format(DateTimeFormatter.ofPattern("d MMM yyyy"))}") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Study time: ${formatMinutes(seconds)}")
                     if (plannedCount > 0) Text("Planned study blocks: $plannedCount")
                     if (seconds == 0L && plannedCount == 0) Text("No study activity recorded on this day.", color = MaterialTheme.colorScheme.onSurfaceVariant)

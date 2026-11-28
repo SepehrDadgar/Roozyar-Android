@@ -11,10 +11,12 @@ data class JalaliDate(val year: Int, val month: Int, val day: Int) {
     companion object {
         private val locale = ULocale("en_US@calendar=persian")
         private val monthNames = listOf(
-            "Farvardin", "Ordibehesht", "Khordad", "Tir", "Mordad", "Shahrivar",
-            "Mehr", "Aban", "Azar", "Dey", "Bahman", "Esfand"
+            "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+            "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
         )
-        private val weekdayNames = listOf("Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri")
+        // Index 0 is Saturday (شنبه), matching the Persian week.
+        private val weekdayNames = listOf("شنبه", "یکشنبه", "دوشنبه", "سه\u200cشنبه", "چهارشنبه", "پنجشنبه", "جمعه")
+        private val weekdayShortNames = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
 
         fun from(date: LocalDate, zone: ZoneId = ZoneId.systemDefault()): JalaliDate {
             val calendar = Calendar.getInstance(locale)
@@ -29,6 +31,8 @@ data class JalaliDate(val year: Int, val month: Int, val day: Int) {
         fun today(): JalaliDate = from(LocalDate.now())
         fun monthName(month: Int): String = monthNames[(month - 1).coerceIn(0, 11)]
         fun weekdayName(index: Int): String = weekdayNames[index.coerceIn(0, 6)]
+        /** One-letter weekday for narrow columns (month grid, 7-day week). */
+        fun weekdayShort(index: Int): String = weekdayShortNames[index.coerceIn(0, 6)]
     }
 
     fun toLocalDate(zone: ZoneId = ZoneId.systemDefault()): LocalDate {

@@ -164,12 +164,15 @@ fun AccentCard(
     modifier: Modifier = Modifier,
     inset: Boolean = false,
     compact: Boolean = false,
+    onClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
+    val cardShape = MaterialTheme.shapes.medium
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
+        modifier = modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.clip(cardShape).clickable(onClick = onClick) else Modifier),
+        shape = cardShape,
         color = if (inset) scheme.surfaceContainerLow else scheme.surface,
         border = if (inset) null else BorderStroke(1.dp, scheme.outlineVariant)
     ) {

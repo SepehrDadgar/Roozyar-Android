@@ -208,6 +208,23 @@ private fun DaymarkApp(
     val visibleCalendarIds = calendars.filter { it.visible }.map { it.calendarId }.toSet()
     val visibleEvents = googleEvents.filter { it.calendarId in visibleCalendarIds }
 
+    // Shared by Home, Calendar and Time Box: start a focus session for a planned task.
+    val startPlannedTask: (PlannedTaskEntity, String) -> Unit = { task, subject ->
+        if (!active) {
+            val color = subjects.firstOrNull { it.name.equals(subject, true) }?.colorHex ?: suggestedSubjectColor(subject)
+            if (subjects.none { it.name.equals(subject, true) }) {
+                coroutineScope.launch(Dispatchers.IO) {
+                    database.subjectDao().insert(SubjectEntity(name = subject, colorHex = color))
+                }
+            }
+            TimerService.start(
+                context, "FOCUS",
+                context.getSharedPreferences("daymark_settings", 0).getInt("focus_minutes", 25) * 60L,
+                subject, color, task.id, task.title
+            )
+        }
+    }
+
     Scaffold(
         modifier = Modifier.testTag("daymark-root-$timerTick"),
         bottomBar = {
@@ -273,7 +290,9 @@ private fun DaymarkApp(
                 },
                 onOpenCalendar = { selectedTab = MainTab.CALENDAR },
                 onOpenTimebox = { selectedTab = MainTab.TIMEBOX },
-                onFinishTimer = { TimerService.finish(context) }
+                onFinishTimer = { TimerService.finish(context) },
+                database = database,
+                onStartTask = startPlannedTask
             )
             MainTab.CALENDAR -> CalendarScreen(
                 modifier = Modifier.padding(padding),
@@ -285,7 +304,10 @@ private fun DaymarkApp(
                 calendars = calendars,
                 onCreateTask = { task ->
                     coroutineScope.launch(Dispatchers.IO) { database.plannedTaskDao().insert(task) }
-                }
+                },
+                database = database,
+                activeTimer = active,
+                onStartTask = startPlannedTask
             )
             MainTab.TIMEBOX -> TimeboxScreen(
                 modifier = Modifier.padding(padding),
@@ -293,21 +315,7 @@ private fun DaymarkApp(
                 onDateSelected = { selectedDate = it },
                 database = database,
                 activeTimer = active,
-                onStartTask = { task, subject ->
-                    if (!active) {
-                        val color = subjects.firstOrNull { it.name.equals(subject, true) }?.colorHex ?: suggestedSubjectColor(subject)
-                        if (subjects.none { it.name.equals(subject, true) }) {
-                            coroutineScope.launch(Dispatchers.IO) {
-                                database.subjectDao().insert(SubjectEntity(name = subject, colorHex = color))
-                            }
-                        }
-                        TimerService.start(
-                            context, "FOCUS",
-                            context.getSharedPreferences("daymark_settings", 0).getInt("focus_minutes", 25) * 60L,
-                            subject, color, task.id, task.title
-                        )
-                    }
-                },
+                onStartTask = startPlannedTask,
                 onQuickStart = { subject ->
                     if (!active) TimerService.start(context, "FOCUS", context.getSharedPreferences("daymark_settings", 0).getInt("focus_minutes", 25) * 60L, subject, subjects.firstOrNull { it.name == subject }?.colorHex ?: "#5277D8")
                 }

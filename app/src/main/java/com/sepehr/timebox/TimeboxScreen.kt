@@ -265,7 +265,7 @@ private fun TaskCard(
 }
 
 @Composable
-private fun TaskActionsDialog(
+internal fun TaskActionsDialog(
     task: PlannedTaskEntity,
     activeTimer: Boolean,
     onToggle: () -> Unit,
@@ -278,7 +278,7 @@ private fun TaskActionsDialog(
         onDismissRequest = onDismiss,
         title = { Text(task.title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     "${task.category} · ${task.startMinute?.let(::formatTime) ?: "Unscheduled"} · ${task.durationMinutes} min",
                     style = MaterialTheme.typography.bodySmall,
@@ -334,7 +334,7 @@ internal fun TaskEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "New task" else "Edit task") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(title, { title = it }, label = { Text("Task") }, singleLine = true)
                 OutlinedTextField(category, { category = it }, label = { Text("Category / subject") }, singleLine = true)
                 OutlinedTextField(description, { description = it }, label = { Text("Notes") }, minLines = 2)
