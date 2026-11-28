@@ -1,8 +1,10 @@
 package com.sepehr.timebox
 
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -55,87 +57,91 @@ fun SettingsScreen(
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> pendingImportUri = uri }
 
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("Your app, your rhythm.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Card(shape = RoundedCornerShape(20.dp)) {
-            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Google Calendar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(if (email.isNullOrBlank()) "Not connected" else "Connected as $email", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onConnectGoogle, modifier = Modifier.weight(1f)) { Text(if (email.isNullOrBlank()) "Connect account" else "Reconnect") }
-                    OutlinedButton(onClick = onSyncGoogle, enabled = !email.isNullOrBlank(), modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Default.Refresh, null, Modifier.size(17.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text("Sync")
+    ScreenColumn(modifier) {
+        ScreenHeader(title = "Settings", subtitle = "Your app, your rhythm.")
+
+        DaymarkCard {
+            CardTitle(
+                "Google Calendar",
+                if (email.isNullOrBlank()) "Not connected" else "Connected as $email"
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
+                Button(onClick = onConnectGoogle, modifier = Modifier.weight(1f)) { Text(if (email.isNullOrBlank()) "Connect account" else "Reconnect") }
+                OutlinedButton(onClick = onSyncGoogle, enabled = !email.isNullOrBlank(), modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Refresh, null, Modifier.size(17.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("Sync")
+                }
+            }
+            if (calendars.isNotEmpty()) {
+                Hairline()
+                Text("Show calendars", style = MaterialTheme.typography.labelLarge)
+                calendars.forEach { calendar ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(12.dp).background(parseHexColor(calendar.color), RoundedCornerShape(4.dp)))
+                        Spacer(Modifier.width(10.dp))
+                        Text(calendar.summary, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Switch(checked = calendar.visible, onCheckedChange = { onToggleCalendar(calendar.calendarId, it) })
                     }
                 }
-                if (calendars.isNotEmpty()) {
-                    Divider()
-                    Text("Show calendars", fontWeight = FontWeight.Medium)
-                    calendars.forEach { calendar ->
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(11.dp).padding(1.dp), contentAlignment = Alignment.Center) {
-                                Surface(color = parseHexColor(calendar.color), shape = RoundedCornerShape(3.dp), modifier = Modifier.fillMaxSize()) { }
-                            }
-                            Spacer(Modifier.width(9.dp))
-                            Text(calendar.summary, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                            Switch(checked = calendar.visible, onCheckedChange = { onToggleCalendar(calendar.calendarId, it) })
-                        }
-                    }
-                } else {
-                    Text("Connect one Google account to choose which calendars appear alongside your plans. Access is read-only.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            } else {
+                Text("Connect one Google account to choose which calendars appear alongside your plans. Access is read-only.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
-        Card(shape = RoundedCornerShape(20.dp)) {
-            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Pomodoro timer", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("The timer keeps running after the target until you finish it. Notifications include sound and vibration.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(focus, { focus = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("Focus min") }, singleLine = true)
-                    OutlinedTextField(shortBreak, { shortBreak = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("Short break") }, singleLine = true)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(longBreak, { longBreak = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("Long break") }, singleLine = true)
-                    OutlinedTextField(longBreakAfter, { longBreakAfter = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f), label = { Text("Long break after") }, singleLine = true)
-                }
-                Button(onClick = {
-                    preferences.edit()
-                        .putInt("focus_minutes", focus.toIntOrNull()?.coerceIn(1, 240) ?: 25)
-                        .putInt("short_break_minutes", shortBreak.toIntOrNull()?.coerceIn(1, 60) ?: 5)
-                        .putInt("long_break_minutes", longBreak.toIntOrNull()?.coerceIn(1, 120) ?: 20)
-                        .putInt("long_break_after", longBreakAfter.toIntOrNull()?.coerceIn(1, 12) ?: 4)
-                        .apply()
-                    Toast.makeText(context, "Timer settings saved", Toast.LENGTH_SHORT).show()
-                }, modifier = Modifier.fillMaxWidth()) { Text("Save timer settings") }
+        DaymarkCard {
+            CardTitle("Pomodoro timer", "The timer keeps running after the target until you finish it. Notifications include sound and vibration.")
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
+                OutlinedTextField(focus, { focus = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("Focus min") }, singleLine = true)
+                OutlinedTextField(shortBreak, { shortBreak = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("Short break") }, singleLine = true)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
+                OutlinedTextField(longBreak, { longBreak = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("Long break") }, singleLine = true)
+                OutlinedTextField(longBreakAfter, { longBreakAfter = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f), label = { Text("Long break after") }, singleLine = true)
+            }
+            Button(onClick = {
+                preferences.edit()
+                    .putInt("focus_minutes", focus.toIntOrNull()?.coerceIn(1, 240) ?: 25)
+                    .putInt("short_break_minutes", shortBreak.toIntOrNull()?.coerceIn(1, 60) ?: 5)
+                    .putInt("long_break_minutes", longBreak.toIntOrNull()?.coerceIn(1, 120) ?: 20)
+                    .putInt("long_break_after", longBreakAfter.toIntOrNull()?.coerceIn(1, 12) ?: 4)
+                    .apply()
+                Toast.makeText(context, "Timer settings saved", Toast.LENGTH_SHORT).show()
+            }, modifier = Modifier.fillMaxWidth()) { Text("Save timer settings") }
+        }
+
+        DaymarkCard {
+            CardTitle("Appearance", "Daymark uses its own calm palette so it looks the same everywhere. Turn this on to follow your phone's wallpaper colors instead (Android 12+).")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Match system colors", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Switch(
+                    checked = DaymarkAppearance.useSystemColors,
+                    enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                    onCheckedChange = { enabled ->
+                        DaymarkAppearance.useSystemColors = enabled
+                        preferences.edit().putBoolean("dynamic_color", enabled).apply()
+                    }
+                )
             }
         }
 
-        Card(shape = RoundedCornerShape(20.dp)) {
-            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Backup and restore", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("Your planner data lives on this device. Export backups regularly, especially before changing phones or reinstalling.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { exportLauncher.launch("daymark-backup-${LocalDate.now()}.json") }, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Default.CloudUpload, null, Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("Export")
-                    }
-                    OutlinedButton(onClick = { importLauncher.launch("application/json") }, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Default.CloudDownload, null, Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("Import JSON")
-                    }
+        DaymarkCard {
+            CardTitle("Backup and restore", "Your planner data lives on this device. Export backups regularly, especially before changing phones or reinstalling.")
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
+                Button(onClick = { exportLauncher.launch("daymark-backup-${LocalDate.now()}.json") }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.CloudUpload, null, Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("Export")
                 }
-                Text("You can also import a JSON export from your old browser-based Time Box planner. Import replaces local planner data but leaves Google Calendar settings alone.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(onClick = { importLauncher.launch("application/json") }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.CloudDownload, null, Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("Import JSON")
+                }
             }
+            Text("You can also import a JSON export from your old browser-based Time Box planner. Import replaces local planner data but leaves Google Calendar settings alone.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Card(shape = RoundedCornerShape(20.dp)) {
-            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("About Daymark", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("Version 0.1.0 · English interface · Persian calendar · Saturday week start", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Offline-first. No account or server required for your local planner data.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+
+        DaymarkCard(verticalSpacing = 4.dp) {
+            CardTitle("About Daymark")
+            Text("Version 0.1.0 · English interface · Persian calendar · Saturday week start", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Offline-first. No account or server required for your local planner data.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 

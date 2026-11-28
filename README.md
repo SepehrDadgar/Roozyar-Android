@@ -14,7 +14,7 @@ A native, offline-first Android planner combining a Jalali calendar, time boxing
 - **Goals:** adjustable daily and weekly goals. When a weekly target is reached, the suggested targets rise gradually (daily +5 min and weekly +30 min), within sensible caps.
 - **Local persistence:** Room database on the phone. Android cloud/device backup is disabled; JSON export/import is available, including a best-effort importer for the older Time Box JSON export. Study goals and timer settings are included in Daymark backups.
 - **Google Calendar:** one Google account, multiple calendar visibility toggles, read-only access. Calendar data is cached locally after a manual sync.
-- **System theme:** follows Android's light/dark setting; uses dynamic system colors on Android 12+.
+- **Design system:** one Daymark palette (indigo for actions, teal for progress, slate for quiet controls) in light and dark, following Android's light/dark setting. Optional "Match system colors" switch in Settings uses Material You wallpaper colors on Android 12+. All screens share the components in `DaymarkUi.kt` and the tokens in `DaymarkTheme.kt` — see the comment at the top of `DaymarkTheme.kt` for the rules.
 
 The project is a first implementation, not a finished Play Store release. It has not yet been compiled or run on a physical Android device in this environment; check the first GitHub Actions build before installing it. The GitHub Actions workflow is included to produce a debug APK and report its signing certificate SHA-1.
 

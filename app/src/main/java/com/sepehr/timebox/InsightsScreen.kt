@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -49,55 +50,52 @@ fun InsightsScreen(
     var editing by remember { mutableStateOf<StudySessionEntity?>(null) }
     var deleteTarget by remember { mutableStateOf<StudySessionEntity?>(null) }
 
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("Insights", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("A record of the work you actually did.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    ScreenColumn(modifier) {
+        ScreenHeader(title = "Insights", subtitle = "A record of the work you actually did.")
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.gap)) {
+            StatTile("Today", formatMinutes(todaySeconds), Modifier.weight(1f))
+            StatTile("This week", formatMinutes(weekSeconds), Modifier.weight(1f))
+            StatTile("Sessions", sessions.size.toString(), Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatCard("Today", formatMinutes(todaySeconds), Modifier.weight(1f))
-            StatCard("This week", formatMinutes(weekSeconds), Modifier.weight(1f))
-            StatCard("Sessions", sessions.size.toString(), Modifier.weight(1f))
+        DaymarkCard {
+            SectionHeader("Study activity", trailing = {
+                Text("${currentStudyStreak(sessions)} day streak", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
+            })
+            ActivityHeatmap(sessions = sessions)
+            Text("Your activity is based on completed sessions, not planned time.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Card(shape = RoundedCornerShape(22.dp)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Study activity", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Text("${currentStudyStreak(sessions)} day streak", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                }
-                ActivityHeatmap(sessions = sessions)
-                Text("Your activity is based on completed sessions, not planned time.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Card(shape = RoundedCornerShape(22.dp)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Time by subject", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                if (subjectTotals.isEmpty()) Text("Your subject breakdown will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                subjectTotals.take(6).forEach { (subject, seconds) ->
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(subject, fontWeight = FontWeight.Medium)
-                            Text(formatMinutes(seconds), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        val max = subjectTotals.firstOrNull()?.second?.coerceAtLeast(1L) ?: 1L
-                        LinearProgressIndicator(progress = (seconds.toFloat() / max).coerceIn(0f, 1f), modifier = Modifier.fillMaxWidth().height(7.dp))
+        DaymarkCard {
+            SectionHeader("Time by subject")
+            if (subjectTotals.isEmpty()) EmptyHint("Your subject breakdown will appear here.")
+            val subjectColors = sessions.associate { it.subjectName to it.subjectColor }
+            val max = subjectTotals.firstOrNull()?.second?.coerceAtLeast(1L) ?: 1L
+            subjectTotals.take(6).forEach { (subject, seconds) ->
+                val color = parseHexColor(subjectColors[subject] ?: "#5277D8")
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(10.dp).background(color, CircleShape))
+                        Spacer(Modifier.width(8.dp))
+                        Text(subject, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Text(formatMinutes(seconds), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    ProgressBar(progress = seconds.toFloat() / max, color = color)
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Session history", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        SectionHeader("Session history", trailing = {
             FilledTonalButton(onClick = { showManual = true }) {
                 Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(5.dp))
                 Text("Add manually")
             }
-        }
+        })
         if (sessions.isEmpty()) {
-            Text("No completed study sessions yet. Start a timer and your work will be recorded here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            EmptyHint("No completed study sessions yet. Start a timer and your work will be recorded here.")
         } else {
-            sessions.take(30).forEach { session ->
-                SessionHistoryCard(session, onEdit = { editing = session }, onDelete = { deleteTarget = session })
+            Column(verticalArrangement = Arrangement.spacedBy(Space.tight)) {
+                sessions.take(30).forEach { session ->
+                    SessionHistoryCard(session, onEdit = { editing = session }, onDelete = { deleteTarget = session })
+                }
             }
         }
     }
@@ -118,29 +116,15 @@ fun InsightsScreen(
 }
 
 @Composable
-private fun StatCard(title: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier, shape = RoundedCornerShape(18.dp)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-@Composable
 private fun SessionHistoryCard(session: StudySessionEntity, onEdit: () -> Unit, onDelete: () -> Unit) {
-    Card(shape = RoundedCornerShape(18.dp)) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(5.dp).height(48.dp).background(parseHexColor(session.subjectColor), RoundedCornerShape(50)))
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(session.taskTitle.ifBlank { session.subjectName }, fontWeight = FontWeight.SemiBold)
-                Text(listOf(session.subjectName, session.course, session.chapter, session.project).filter { it.isNotBlank() }.joinToString(" · ") + " · ${formatMinutes(session.actualSeconds)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(Instant.ofEpochMilli(session.startEpochMillis).atZone(ZoneId.systemDefault()).toLocalDate().toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "Edit session") }
-            IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "Delete session", tint = MaterialTheme.colorScheme.error) }
+    AccentCard(accent = parseHexColor(session.subjectColor)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(session.taskTitle.ifBlank { session.subjectName }, style = MaterialTheme.typography.titleSmall)
+            Text(listOf(session.subjectName, session.course, session.chapter, session.project).filter { it.isNotBlank() }.joinToString(" · ") + " · ${formatMinutes(session.actualSeconds)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(Instant.ofEpochMilli(session.startEpochMillis).atZone(ZoneId.systemDefault()).toLocalDate().let { "${JalaliDate.from(it).format()} · $it" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "Edit session", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "Delete session", tint = MaterialTheme.colorScheme.error) }
     }
 }
 

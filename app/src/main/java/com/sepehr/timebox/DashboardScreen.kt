@@ -23,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
@@ -94,139 +95,126 @@ fun DashboardScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(greeting(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Your day, in focus.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("${JalaliDate.from(today).format()}  ·  ${today.format(DateTimeFormatter.ofPattern("EEEE, d MMM"))}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    val isBreak = activeTimer && TimerState.mode(context) == "BREAK"
 
-        Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.weight(1f)) {
-                        Text(if (activeTimer) if (TimerState.mode(context) == "BREAK") "Break in progress" else "Focus in progress" else "Ready for a focus session", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text(if (activeTimer) "The timer keeps running when you leave the app." else "Start a quick session or plan what you're working on.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .75f))
-                    }
-                    Icon(if (activeTimer && TimerState.mode(context) == "BREAK") Icons.Default.Coffee else Icons.Default.PlayArrow, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+    ScreenColumn(modifier) {
+        ScreenHeader(
+            overline = greeting(),
+            title = "Your day, in focus.",
+            subtitle = "${JalaliDate.from(today).format()}  ·  ${today.format(DateTimeFormatter.ofPattern("EEEE, d MMM"))}"
+        )
+
+        DaymarkCard(tone = CardTone.Hero) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (activeTimer) (if (isBreak) "Break in progress" else "Focus in progress") else "Ready for a focus session", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(if (activeTimer) "The timer keeps running when you leave the app." else "Start a quick session or plan what you're working on.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .75f))
                 }
-                if (activeTimer) {
-                    val isBreak = TimerState.mode(context) == "BREAK"
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CircularTimerClock(
-                            modifier = Modifier.size(158.dp),
-                            elapsedSeconds = elapsedSeconds,
-                            targetSeconds = targetSeconds,
-                            accent = if (isBreak) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
-                        )
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(if (isBreak) "Break timer" else "Focus timer", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                            Text("Target · ${formatClock(targetSeconds)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .75f))
-                            OutlinedButton(onClick = onFinishTimer, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
-                                Icon(Icons.Default.Stop, null, modifier = Modifier.size(17.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(if (isBreak) "Finish break" else "Finish session", style = MaterialTheme.typography.labelMedium)
-                            }
+                Icon(if (isBreak) Icons.Default.Coffee else Icons.Default.PlayArrow, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            if (activeTimer) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.gap)) {
+                    CircularTimerClock(
+                        modifier = Modifier.size(158.dp),
+                        elapsedSeconds = elapsedSeconds,
+                        targetSeconds = targetSeconds,
+                        accent = if (isBreak) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.tight)) {
+                        Text(if (isBreak) "Break timer" else "Focus timer", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text("Target · ${formatClock(targetSeconds)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .75f))
+                        OutlinedButton(onClick = onFinishTimer, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
+                            Icon(Icons.Default.Stop, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(if (isBreak) "Finish break" else "Finish session", style = MaterialTheme.typography.labelMedium)
                         }
                     }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(onClick = onQuickStart, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.PlayArrow, null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Quick Start")
-                        }
-                        OutlinedButton(onClick = { showNewSession = true }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.Add, null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("New Session")
-                        }
-                    }
-                    TextButton(onClick = onStartBreak, modifier = Modifier.align(Alignment.End)) { Text("Start a break") }
                 }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = onQuickStart, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.PlayArrow, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Quick Start")
+                    }
+                    OutlinedButton(onClick = { showNewSession = true }, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
+                        Icon(Icons.Default.Add, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("New Session")
+                    }
+                }
+                TextButton(onClick = onStartBreak, modifier = Modifier.align(Alignment.End), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) { Text("Start a break") }
             }
         }
 
-        Card(shape = RoundedCornerShape(22.dp)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Today's focus", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("${formatMinutes(todaySeconds)} studied · ${formatMinutes(goalSeconds)} goal", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    }
-                    TextButton(onClick = { showGoalEditor = true }) { Text("Edit goal") }
-                }
-                LinearProgressIndicator(
-                    progress = (todaySeconds.toFloat() / goalSeconds.coerceAtLeast(1L)).coerceIn(0f, 1f),
-                    modifier = Modifier.fillMaxWidth().height(10.dp),
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(if (todaySeconds >= goalSeconds) "Goal reached — nice work." else "${((goalSeconds - todaySeconds).coerceAtLeast(0L) / 60)} min to go", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("$todayCompletedTasks/${todayTasks.size} tasks", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column {
-                        Text("This week", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        Text(formatMinutes(weeklySeconds), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("Weekly target", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        Text(formatMinutes(weeklyGoal * 60L), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        DaymarkCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Activity", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text("Past year", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                Column(Modifier.weight(1f)) {
+                    Text("Today's focus", style = MaterialTheme.typography.titleMedium)
+                    Text("${formatMinutes(todaySeconds)} studied · ${formatMinutes(goalSeconds)} goal", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+                TextButton(onClick = { showGoalEditor = true }) { Text("Edit goal") }
             }
+            ProgressBar(progress = todaySeconds.toFloat() / goalSeconds.coerceAtLeast(1L), height = 10.dp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(if (todaySeconds >= goalSeconds) "Goal reached — nice work." else "${((goalSeconds - todaySeconds).coerceAtLeast(0L) / 60)} min to go", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("$todayCompletedTasks/${todayTasks.size} tasks", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Hairline()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text("This week", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                    Text(formatMinutes(weeklySeconds), style = MaterialTheme.typography.titleLarge)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("Weekly target", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                    Text(formatMinutes(weeklyGoal * 60L), style = MaterialTheme.typography.titleLarge)
+                }
+            }
+        }
+
+        DaymarkCard {
+            SectionHeader("Activity", supporting = "Past year")
             ActivityHeatmap(sessions = sessions, tasks = tasks)
         }
 
-        Card(shape = RoundedCornerShape(22.dp)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Today's plan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onOpenTimebox) { Text("Open planner") }
-                }
-                val priorities = listOf(todayPlan?.priorityOne.orEmpty(), todayPlan?.priorityTwo.orEmpty(), todayPlan?.priorityThree.orEmpty()).filter { it.isNotBlank() }
-                if (priorities.isNotEmpty()) {
-                    priorities.forEachIndexed { index, priority ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                                Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
-                                    Text((index + 1).toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                            Text(priority, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                        }
+        DaymarkCard {
+            SectionHeader("Today's plan", trailing = { TextButton(onClick = onOpenTimebox) { Text("Open planner") } })
+            val priorities = listOf(todayPlan?.priorityOne.orEmpty(), todayPlan?.priorityTwo.orEmpty(), todayPlan?.priorityThree.orEmpty()).filter { it.isNotBlank() }
+            if (priorities.isNotEmpty()) {
+                priorities.forEachIndexed { index, priority ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        NumberBadge(index + 1, size = 24.dp)
+                        Text(priority, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                     }
                 }
-                if (todayTasks.isEmpty()) {
-                    if (priorities.isEmpty()) Text("Nothing planned yet. Give your day a shape.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                    FilledTonalButton(onClick = onOpenTimebox) { Text(if (priorities.isEmpty()) "Plan today" else "Add tasks to priorities") }
-                } else {
-                    todayTasks.sortedWith(compareBy<PlannedTaskEntity> { it.startMinute ?: 1500 }.thenByDescending { it.priority }).take(5).forEach { task ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(if (task.completed) Icons.Default.CheckCircle else Icons.Default.ArrowForward, null, tint = if (task.completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(task.title, fontWeight = FontWeight.Medium)
-                                Text("${task.category} · ${task.durationMinutes} min", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (task.startMinute != null) Text(formatTime(task.startMinute), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (todayTasks.isEmpty()) {
+                if (priorities.isEmpty()) EmptyHint("Nothing planned yet. Give your day a shape.")
+                FilledTonalButton(onClick = onOpenTimebox) { Text(if (priorities.isEmpty()) "Plan today" else "Add tasks to priorities") }
+            } else {
+                if (priorities.isNotEmpty()) Hairline()
+                todayTasks.sortedWith(compareBy<PlannedTaskEntity> { it.startMinute ?: 1500 }.thenByDescending { it.priority }).take(5).forEach { task ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(if (task.completed) Icons.Default.CheckCircle else Icons.Default.ArrowForward, null, tint = if (task.completed) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(task.title, fontWeight = FontWeight.Medium)
+                            Text("${task.category} · ${task.durationMinutes} min", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        if (task.startMinute != null) Text(formatTime(task.startMinute), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("Calendar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            TextButton(onClick = onOpenCalendar) { Text("Open calendar") }
+        DaymarkCard(onClick = onOpenCalendar) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Calendar", style = MaterialTheme.typography.titleMedium)
+                    Text("Plans, study sessions and Google events in one week view.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(Icons.Default.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 
@@ -313,6 +301,10 @@ fun ActivityHeatmap(sessions: List<StudySessionEntity>, tasks: List<PlannedTaskE
         heatmapScroll.scrollTo(heatmapScroll.maxValue)
     }
     var selectedDay by remember { mutableStateOf<LocalDate?>(null) }
+    val emptyCell = MaterialTheme.colorScheme.surfaceVariant
+    val plannedCell = MaterialTheme.colorScheme.outlineVariant
+    val progressColor = MaterialTheme.colorScheme.tertiary
+    val ramp = listOf(.35f, .6f, .82f, 1f).map { lerp(emptyCell, progressColor, it) }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.Top) {
@@ -341,13 +333,13 @@ fun ActivityHeatmap(sessions: List<StudySessionEntity>, tasks: List<PlannedTaskE
                             val future = date.isAfter(today)
                             val planned = (plannedStudyTasksByDate[date] ?: 0) > 0
                             val cellColor = when {
-                                future && planned -> Color(0xFF9AA3AF).copy(alpha = .65f)
-                                future -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .35f)
-                                seconds <= 0L -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .72f)
-                                seconds < 30 * 60L -> Color(0xFF9BE9A8)
-                                seconds < 60 * 60L -> Color(0xFF40C463)
-                                seconds < 120 * 60L -> Color(0xFF30A14E)
-                                else -> Color(0xFF216E39)
+                                future && planned -> plannedCell
+                                future -> emptyCell.copy(alpha = .4f)
+                                seconds <= 0L -> emptyCell
+                                seconds < 30 * 60L -> ramp[0]
+                                seconds < 60 * 60L -> ramp[1]
+                                seconds < 120 * 60L -> ramp[2]
+                                else -> ramp[3]
                             }
                             Box(
                                 Modifier.size(10.dp)
@@ -362,13 +354,10 @@ fun ActivityHeatmap(sessions: List<StudySessionEntity>, tasks: List<PlannedTaskE
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             Text("Plan", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Box(Modifier.padding(start = 4.dp, end = 8.dp).size(10.dp).background(Color(0xFF9AA3AF).copy(alpha = .65f), RoundedCornerShape(2.dp)))
+            Box(Modifier.padding(start = 4.dp, end = 8.dp).size(10.dp).background(plannedCell, RoundedCornerShape(2.dp)))
             Text("Less", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(5.dp))
-            listOf(
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .72f),
-                Color(0xFF9BE9A8), Color(0xFF40C463), Color(0xFF30A14E), Color(0xFF216E39)
-            ).forEach { color ->
+            (listOf(emptyCell) + ramp).forEach { color ->
                 Box(Modifier.padding(end = 3.dp).size(10.dp).background(color, RoundedCornerShape(2.dp)))
             }
             Spacer(Modifier.width(2.dp))
@@ -404,7 +393,7 @@ fun ActivityHeatmap(sessions: List<StudySessionEntity>, tasks: List<PlannedTaskE
 @Composable
 private fun HeatmapStat(label: String, value: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleSmall, maxLines = 1)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, fontSize = 9.sp)
     }
 }

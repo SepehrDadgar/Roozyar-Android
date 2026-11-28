@@ -2,6 +2,7 @@ package com.sepehr.timebox
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -18,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -104,78 +106,76 @@ fun CalendarScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Calendar", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text(jalali.monthTitle(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Gregorian · ${selectedDate.month.name.lowercase().replaceFirstChar(Char::uppercase)} ${selectedDate.year}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    ScreenColumn(modifier, scroll = false) {
+        ScreenHeader(
+            title = "Calendar",
+            subtitle = "${jalali.monthTitle()}  ·  ${selectedDate.month.name.lowercase().replaceFirstChar(Char::uppercase)} ${selectedDate.year}",
+            trailing = {
+                TextButton(onClick = { onDateSelected(LocalDate.now()) }) { Text("Today") }
+                IconButton(onClick = {
+                    val next = when (view) {
+                        PlannerCalendarView.MONTH -> jalali.plusMonths(-1).toLocalDate()
+                        PlannerCalendarView.WEEK -> selectedDate.minusWeeks(1)
+                        PlannerCalendarView.DAY -> selectedDate.minusDays(1)
+                        PlannerCalendarView.SCHEDULE -> selectedDate.minusWeeks(1)
+                    }
+                    onDateSelected(next)
+                }) { Icon(Icons.Default.ChevronLeft, "Previous") }
+                IconButton(onClick = {
+                    val next = when (view) {
+                        PlannerCalendarView.MONTH -> jalali.plusMonths(1).toLocalDate()
+                        PlannerCalendarView.WEEK -> selectedDate.plusWeeks(1)
+                        PlannerCalendarView.DAY -> selectedDate.plusDays(1)
+                        PlannerCalendarView.SCHEDULE -> selectedDate.plusWeeks(1)
+                    }
+                    onDateSelected(next)
+                }) { Icon(Icons.Default.ChevronRight, "Next") }
             }
-            TextButton(onClick = { onDateSelected(LocalDate.now()) }) { Text("Today") }
-            IconButton(onClick = {
-                val next = when (view) {
-                    PlannerCalendarView.MONTH -> jalali.plusMonths(-1).toLocalDate()
-                    PlannerCalendarView.WEEK -> selectedDate.minusWeeks(1)
-                    PlannerCalendarView.DAY -> selectedDate.minusDays(1)
-                    PlannerCalendarView.SCHEDULE -> selectedDate.minusWeeks(1)
-                }
-                onDateSelected(next)
-            }) { Icon(Icons.Default.ChevronLeft, "Previous") }
-            IconButton(onClick = {
-                val next = when (view) {
-                    PlannerCalendarView.MONTH -> jalali.plusMonths(1).toLocalDate()
-                    PlannerCalendarView.WEEK -> selectedDate.plusWeeks(1)
-                    PlannerCalendarView.DAY -> selectedDate.plusDays(1)
-                    PlannerCalendarView.SCHEDULE -> selectedDate.plusWeeks(1)
-                }
-                onDateSelected(next)
-            }) { Icon(Icons.Default.ChevronRight, "Next") }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-            PlannerCalendarView.entries.forEach { item ->
-                FilterChip(
-                    selected = view == item,
-                    onClick = { view = item },
-                    label = { Text(item.label) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
+        )
+        SegmentedTabs(
+            options = PlannerCalendarView.entries.map { it.label },
+            selectedIndex = view.ordinal,
+            onSelect = { view = PlannerCalendarView.entries[it] }
+        )
         when (view) {
             PlannerCalendarView.MONTH -> {
-                MonthCalendar(selectedDate = selectedDate, entries = entries, onSelect = onDateSelected)
-                Divider()
+                DaymarkCard(contentPadding = PaddingValues(10.dp)) {
+                    MonthCalendar(selectedDate = selectedDate, entries = entries, onSelect = onDateSelected)
+                }
                 val dayEntries = entries.filter {
                     Instant.ofEpochMilli(it.startMillis).atZone(zone).toLocalDate() == selectedDate
                 }.sortedBy { it.startMillis }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${jalali.day} ${JalaliDate.monthName(jalali.month)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                SectionHeader("${jalali.day} ${JalaliDate.monthName(jalali.month)}", trailing = {
                     TextButton(onClick = { view = PlannerCalendarView.DAY }) { Text("Open day grid") }
-                }
+                })
                 AgendaList(dayEntries, selectedDate)
             }
-            PlannerCalendarView.WEEK -> HourGridCalendar(
-                modifier = Modifier.weight(1f),
-                selectedDate = selectedDate,
-                isDayView = false,
-                entries = entries,
-                onDateSelected = onDateSelected
-            )
-            PlannerCalendarView.DAY -> HourGridCalendar(
-                modifier = Modifier.weight(1f),
-                selectedDate = selectedDate,
-                isDayView = true,
-                entries = entries,
-                onDateSelected = onDateSelected
-            )
+            PlannerCalendarView.WEEK -> DaymarkCard(modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp), verticalSpacing = 0.dp) {
+                HourGridCalendar(
+                    modifier = Modifier.weight(1f),
+                    selectedDate = selectedDate,
+                    isDayView = false,
+                    entries = entries,
+                    onDateSelected = onDateSelected
+                )
+            }
+            PlannerCalendarView.DAY -> DaymarkCard(modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp), verticalSpacing = 0.dp) {
+                HourGridCalendar(
+                    modifier = Modifier.weight(1f),
+                    selectedDate = selectedDate,
+                    isDayView = true,
+                    entries = entries,
+                    onDateSelected = onDateSelected
+                )
+            }
             PlannerCalendarView.SCHEDULE -> {
                 val upcoming = entries.filter { Instant.ofEpochMilli(it.startMillis).atZone(zone).toLocalDate() >= selectedDate }
                     .sortedBy { it.startMillis }.take(80)
-                if (upcoming.isEmpty()) Text("Nothing scheduled ahead.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                if (upcoming.isEmpty()) EmptyHint("Nothing scheduled ahead.")
+                else LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.tight)) {
                     items(upcoming) { entry ->
                         val date = Instant.ofEpochMilli(entry.startMillis).atZone(zone).toLocalDate()
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("${JalaliDate.from(date).format()} · ${date.dayOfWeek.name.lowercase().replaceFirstChar(Char::uppercase)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             AgendaEntry(entry)
                         }
@@ -235,12 +235,17 @@ private fun HourGridCalendar(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(
-                            "${JalaliDate.from(date).day}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (date == LocalDate.now()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                        )
+                        val isToday = date == LocalDate.now()
+                        Box(
+                            Modifier.size(30.dp).background(if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "${JalaliDate.from(date).day}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                         Text(date.format(java.time.format.DateTimeFormatter.ofPattern("d MMM")), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         dateAllDayItems.take(2).forEach { entry ->
                             Surface(color = parseHexColor(entry.color).copy(alpha = .2f), shape = RoundedCornerShape(5.dp)) {
@@ -252,6 +257,7 @@ private fun HourGridCalendar(
             }
         }
 
+        Hairline()
         Row(Modifier.fillMaxWidth().weight(1f).verticalScroll(verticalScroll)) {
             Column(Modifier.width(50.dp)) {
                 for (hour in 6 until 24) {
@@ -328,7 +334,7 @@ private fun HourGridCalendar(
                 }
             }
         }
-        Text("Scroll vertically through the day · swipe horizontally to see the rest of the week", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 5.dp))
+        Text("Scroll vertically through the day · swipe horizontally to see the rest of the week", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp))
     }
 }
 
@@ -375,7 +381,9 @@ private fun MonthCalendar(selectedDate: LocalDate, entries: List<CalendarEntry>,
                     val isToday = date == LocalDate.now()
                     Column(
                         Modifier.weight(1f).height(58.dp)
-                            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface, RoundedCornerShape(10.dp))
+                            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, MaterialTheme.shapes.small)
+                            .then(if (isToday && !isSelected) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small) else Modifier)
+                            .clip(MaterialTheme.shapes.small)
                             .clickable(enabled = date != null) { date?.let(onSelect) }
                             .padding(top = 5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -401,12 +409,14 @@ private fun MonthCalendar(selectedDate: LocalDate, entries: List<CalendarEntry>,
 @Composable
 private fun AgendaList(entries: List<CalendarEntry>, date: LocalDate) {
     if (entries.isEmpty()) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("No events or time blocks", fontWeight = FontWeight.Medium)
-            Text("Your planned tasks and completed study sessions will appear here.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        DaymarkCard(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("No events or time blocks", style = MaterialTheme.typography.titleSmall)
+                Text("Your planned tasks and completed study sessions will appear here.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            }
         }
     } else {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(Space.tight)) {
             items(entries) { AgendaEntry(it) }
         }
     }
@@ -417,20 +427,16 @@ private fun AgendaEntry(entry: CalendarEntry) {
     val zone = ZoneId.systemDefault()
     val start = Instant.ofEpochMilli(entry.startMillis).atZone(zone)
     val end = Instant.ofEpochMilli(entry.endMillis).atZone(zone)
-    Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-        Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(5.dp).height(46.dp).background(parseHexColor(entry.color), RoundedCornerShape(5.dp)))
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(entry.title, fontWeight = FontWeight.SemiBold)
-                Text(entry.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(if (entry.allDay) "All day" else "${"%02d:%02d".format(start.hour, start.minute)}\n${"%02d:%02d".format(end.hour, end.minute)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+    AccentCard(accent = parseHexColor(entry.color)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(entry.title, style = MaterialTheme.typography.titleSmall)
+            Text(entry.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Text(if (entry.allDay) "All day" else "${"%02d:%02d".format(start.hour, start.minute)}\n${"%02d:%02d".format(end.hour, end.minute)}", modifier = Modifier.padding(end = 8.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
     }
 }
 
-private fun categoryColor(category: String): String = when (category.lowercase()) {
+internal fun categoryColor(category: String): String = when (category.lowercase()) {
     "study", "university", "research" -> "#0F9D8A"
     "work", "job" -> "#8E63C7"
     "exercise", "health" -> "#D56B65"

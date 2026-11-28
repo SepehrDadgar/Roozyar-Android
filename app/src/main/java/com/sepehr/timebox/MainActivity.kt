@@ -20,7 +20,9 @@ import androidx.compose.material.icons.filled.ViewWeek
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.rememberCoroutineScope
@@ -125,6 +127,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        DaymarkAppearance.useSystemColors = getSharedPreferences("daymark_settings", MODE_PRIVATE).getBoolean("dynamic_color", false)
         // Restore the wall-clock timer after the activity is reopened if Android or
         // the user previously stopped the service. A force-stop cannot notify while stopped.
         if (TimerState.isRunning(this)) TimerService.refresh(this)
@@ -155,8 +158,12 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class MainTab(val title: String) {
-    DASHBOARD("Home"), CALENDAR("Calendar"), TIMEBOX("Time Box"), STATS("Insights"), SETTINGS("Settings")
+private enum class MainTab(val title: String, val icon: ImageVector) {
+    DASHBOARD("Home", Icons.Default.Home),
+    CALENDAR("Calendar", Icons.Default.CalendarMonth),
+    TIMEBOX("Time Box", Icons.Default.ViewWeek),
+    STATS("Insights", Icons.Default.Insights),
+    SETTINGS("Settings", Icons.Default.Settings)
 }
 
 @Composable
@@ -204,37 +211,18 @@ private fun DaymarkApp(
     Scaffold(
         modifier = Modifier.testTag("daymark-root-$timerTick"),
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = selectedTab == MainTab.DASHBOARD,
-                    onClick = { selectedTab = MainTab.DASHBOARD },
-                    icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                    label = { Text("Home") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == MainTab.CALENDAR,
-                    onClick = { selectedTab = MainTab.CALENDAR },
-                    icon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
-                    label = { Text("Calendar") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == MainTab.TIMEBOX,
-                    onClick = { selectedTab = MainTab.TIMEBOX },
-                    icon = { Icon(Icons.Default.ViewWeek, contentDescription = null) },
-                    label = { Text("Time Box") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == MainTab.STATS,
-                    onClick = { selectedTab = MainTab.STATS },
-                    icon = { Icon(Icons.Default.Insights, contentDescription = null) },
-                    label = { Text("Insights") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == MainTab.SETTINGS,
-                    onClick = { selectedTab = MainTab.SETTINGS },
-                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    label = { Text("Settings") }
-                )
+            Column {
+                Hairline()
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                    MainTab.entries.forEach { tab ->
+                        NavigationBarItem(
+                            selected = selectedTab == tab,
+                            onClick = { selectedTab = tab },
+                            icon = { Icon(tab.icon, contentDescription = null) },
+                            label = { Text(tab.title) }
+                        )
+                    }
+                }
             }
         }
     ) { padding ->

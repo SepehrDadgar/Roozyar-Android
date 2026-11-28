@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Page background of the Daymark palette; also used for the window so there is no flash at launch. -->
+    <color name="daymark_background">#FFF4F5FA</color>
+</resources>
