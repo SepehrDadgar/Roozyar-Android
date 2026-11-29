@@ -17,8 +17,8 @@ android {
         versionName = "0.1.0"
     }
 
-    // A fixed debug key (app/debug.keystore) so every build, on CI or locally, has the same SHA-1.
-    // Google only lets the app connect to Google Calendar when package name + SHA-1 match your OAuth client.
+    // A fixed debug key (app/debug.keystore) so every CI build is signed the same way and a new build
+    // installs over the previous one without uninstalling first.
     // This is the throwaway debug key with the standard debug password, not a release key.
     signingConfigs {
         getByName("debug") {
@@ -65,6 +65,5 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.5")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    implementation("com.google.android.gms:play-services-auth:22.0.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 }

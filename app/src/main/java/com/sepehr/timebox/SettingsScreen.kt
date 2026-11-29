@@ -41,14 +41,14 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     database: AppDatabase,
     calendars: List<GoogleCalendarEntity>,
-    onConnectGoogle: () -> Unit,
-    onSyncGoogle: () -> Unit,
+    calendarAccess: Boolean,
+    onRequestCalendarAccess: () -> Unit,
+    onSyncCalendars: () -> Unit,
     onToggleCalendar: (String, Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val preferences = remember { context.getSharedPreferences("daymark_settings", 0) }
-    val email = preferences.getString("google_email", null)
     var focus by remember { mutableStateOf(preferences.getInt("focus_minutes", 25).toString()) }
     var shortBreak by remember { mutableStateOf(preferences.getInt("short_break_minutes", 5).toString()) }
     var longBreak by remember { mutableStateOf(preferences.getInt("long_break_minutes", 20).toString()) }
@@ -69,48 +69,58 @@ fun SettingsScreen(
 
         DaymarkCard {
             CardTitle(
-                "Google Calendar",
-                if (email.isNullOrBlank()) "Not connected" else "Connected as $email"
+                "Phone calendars",
+                if (calendarAccess) "Showing events from the calendars on this phone" else "Not connected"
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
-                Button(onClick = onConnectGoogle, modifier = Modifier.weight(1f)) { Text(if (email.isNullOrBlank()) "Connect account" else "Reconnect") }
-                OutlinedButton(onClick = onSyncGoogle, enabled = !email.isNullOrBlank(), modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.Refresh, null, Modifier.size(17.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("Sync")
-                }
-            }
-            if (calendars.isNotEmpty()) {
-                Hairline()
-                Text("Show calendars", style = MaterialTheme.typography.labelLarge)
-                calendars.forEach { calendar ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(12.dp).background(parseHexColor(calendar.color), RoundedCornerShape(4.dp)))
-                        Spacer(Modifier.width(10.dp))
-                        Text(calendar.summary, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Switch(checked = calendar.visible, onCheckedChange = { onToggleCalendar(calendar.calendarId, it) })
-                    }
-                }
-            } else {
-                Text("Connect one Google account to choose which calendars appear alongside your plans. Access is read-only.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            var showGoogleHelp by remember { mutableStateOf(false) }
-            TextButton(onClick = { showGoogleHelp = !showGoogleHelp }) { Text(if (showGoogleHelp) "Hide setup help" else "Having trouble connecting?") }
-            if (showGoogleHelp) {
-                val signingSha1 = remember { appSigningSha1(context) }
+            if (!calendarAccess) {
                 Text(
-                    "Google only lets an app connect when it recognizes this exact build. If you see \"authorization was canceled\" or a Google error screen:",
+                    "Daymark can show events from the calendars already on your phone (Google, Outlook, Samsung and more) next to your plans. It reads them straight from Android, nothing is sent anywhere, and Daymark never changes them.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Button(onClick = onRequestCalendarAccess, modifier = Modifier.fillMaxWidth()) { Text("Allow calendar access") }
+                TextButton(onClick = {
+                    context.startActivity(
+                        android.content.Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", context.packageName, null)
+                        )
+                    )
+                }) { Text("Open app settings") }
+            } else {
+                OutlinedButton(onClick = onSyncCalendars, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Refresh, null, Modifier.size(17.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("Sync now")
+                }
+                if (calendars.isNotEmpty()) {
+                    Hairline()
+                    Text("Show calendars", style = MaterialTheme.typography.labelLarge)
+                    calendars.forEach { calendar ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(12.dp).background(parseHexColor(calendar.color), RoundedCornerShape(4.dp)))
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(calendar.summary, style = MaterialTheme.typography.bodyMedium)
+                                if (calendar.accountEmail.isNotBlank()) {
+                                    Text(calendar.accountEmail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            Switch(checked = calendar.visible, onCheckedChange = { onToggleCalendar(calendar.calendarId, it) })
+                        }
+                    }
+                } else {
+                    Text(
+                        "No calendars found yet. To bring in your Google calendar, add your Google account in Android Settings > Accounts, then tap Sync now.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Text(
-                    "1. In Google Cloud Console, enable the Google Calendar API.\n" +
-                        "2. OAuth consent screen: add your Google account under Test users.\n" +
-                        "3. Credentials > Create OAuth client ID > Android, using the package name and SHA-1 below.",
-                    style = MaterialTheme.typography.bodySmall
+                    "Calendars switched off in your phone's Calendar app don't appear here. Events refresh each time you open Daymark.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                CopyableValue("Package name", context.packageName)
-                CopyableValue("SHA-1", signingSha1 ?: "Unavailable")
             }
         }
 
@@ -196,34 +206,3 @@ fun SettingsScreen(
     }
 }
 
-@Composable
-private fun CopyableValue(label: String, value: String) {
-    val context = LocalContext.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
-        }
-        IconButton(onClick = {
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText(label, value))
-            Toast.makeText(context, "$label copied", Toast.LENGTH_SHORT).show()
-        }) { Icon(Icons.Default.ContentCopy, contentDescription = "Copy $label") }
-    }
-}
-
-/** SHA-1 of the certificate this installed build is signed with, formatted like keytool prints it. */
-@Suppress("DEPRECATION")
-internal fun appSigningSha1(context: Context): String? = runCatching {
-    val packageManager = context.packageManager
-    val signature = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-            .signingInfo?.apkContentsSigners?.firstOrNull()
-    } else {
-        packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
-            .signatures?.firstOrNull()
-    }
-    signature?.toByteArray()?.let { bytes ->
-        MessageDigest.getInstance("SHA-1").digest(bytes).joinToString(":") { "%02X".format(it) }
-    }
-}.getOrNull()

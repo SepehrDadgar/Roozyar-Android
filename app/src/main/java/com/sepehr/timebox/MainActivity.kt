@@ -8,7 +8,6 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -26,11 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.rememberCoroutineScope
-import com.google.android.gms.auth.api.identity.AuthorizationRequest
-import com.google.android.gms.auth.api.identity.AuthorizationResult
-import com.google.android.gms.auth.api.identity.Identity
-import com.google.android.gms.common.api.Scope
-import com.sepehr.timebox.calendar.GoogleCalendarApi
+import com.sepehr.timebox.calendar.DeviceCalendarSync
 import com.sepehr.timebox.data.AppDatabase
 import com.sepehr.timebox.data.DailyPlanEntity
 import com.sepehr.timebox.data.GoogleCalendarEntity
@@ -49,80 +44,12 @@ import java.time.ZoneId
 class MainActivity : ComponentActivity() {
     private val database: AppDatabase by lazy { (application as DaymarkApplication).database }
 
-    private val authorizationLauncher = registerForActivityResult(
-        ActivityResultContracts.StartIntentSenderForResult()
-    ) { activityResult ->
-        if (activityResult.resultCode == RESULT_OK) {
-            try {
-                val data = activityResult.data ?: error("Google authorization returned no result data")
-                val authorization = Identity.getAuthorizationClient(this)
-                    .getAuthorizationResultFromIntent(data)
-                handleGoogleAuthorization(authorization)
-            } catch (error: Exception) {
-                Toast.makeText(this, "Google authorization failed: ${error.message}", Toast.LENGTH_LONG).show()
-            }
-        } else {
-            Toast.makeText(this, "Google Calendar authorization was canceled. If Google showed an error, open Settings > Google Calendar > \"Having trouble connecting?\"", Toast.LENGTH_LONG).show()
-        }
-    }
+    // Bumped every time the app comes to the foreground so phone calendars refresh on return.
+    private var resumeTick by mutableIntStateOf(0)
 
-    private fun requestGoogleCalendarAuthorization() {
-        val request = AuthorizationRequest.builder()
-            .setRequestedScopes(
-                listOf(
-                    Scope(GoogleCalendarApi.SCOPE),
-                    Scope("openid"),
-                    Scope("email"),
-                    Scope("profile")
-                )
-            )
-            .build()
-
-        Identity.getAuthorizationClient(this)
-            .authorize(request)
-            .addOnSuccessListener { authorization ->
-                if (authorization.hasResolution()) {
-                    val pendingIntent = authorization.pendingIntent
-                    if (pendingIntent == null) {
-                        Toast.makeText(this, "Google did not return an authorization prompt", Toast.LENGTH_LONG).show()
-                    } else {
-                        authorizationLauncher.launch(
-                            IntentSenderRequest.Builder(pendingIntent.intentSender).build()
-                        )
-                    }
-                } else {
-                    handleGoogleAuthorization(authorization)
-                }
-            }
-            .addOnFailureListener { error ->
-                Toast.makeText(this, "Google authorization failed: ${error.message}", Toast.LENGTH_LONG).show()
-            }
-    }
-
-    private fun handleGoogleAuthorization(authorization: AuthorizationResult) {
-        val token = authorization.accessToken
-        if (token.isNullOrBlank()) {
-            Toast.makeText(this, "Google returned an empty access token", Toast.LENGTH_LONG).show()
-            return
-        }
-        lifecycleScope.launch {
-            runCatching {
-                val email = GoogleCalendarApi.fetchAccountEmail(token)
-                val preferences = getSharedPreferences("daymark_settings", MODE_PRIVATE)
-                val previousEmail = preferences.getString("google_email", null)
-                if (!previousEmail.isNullOrBlank() && !previousEmail.equals(email, ignoreCase = true)) {
-                    database.googleCalendarDao().clearEvents()
-                    database.googleCalendarDao().clearCalendars()
-                }
-                val count = GoogleCalendarApi.sync(database, token, email)
-                preferences.edit().putString("google_email", email).apply()
-                "Connected · synced $count events for $email"
-            }.onSuccess { message ->
-                Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
-            }.onFailure { error ->
-                Toast.makeText(this@MainActivity, "Calendar sync failed: ${error.message}", Toast.LENGTH_LONG).show()
-            }
-        }
+    override fun onResume() {
+        super.onResume()
+        resumeTick++
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -140,19 +67,7 @@ class MainActivity : ComponentActivity() {
                         ) != PackageManager.PERMISSION_GRANTED
                     ) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                DaymarkApp(
-                    database = database,
-                    onConnectGoogle = { requestGoogleCalendarAuthorization() },
-                    onSyncGoogle = {
-                        val email = getSharedPreferences("daymark_settings", MODE_PRIVATE).getString("google_email", null)
-                        if (email == null) {
-                            Toast.makeText(this, "Connect your Google account first", Toast.LENGTH_SHORT).show()
-                        } else {
-                            // AuthorizationClient returns a cached token silently when the grant is still valid.
-                            requestGoogleCalendarAuthorization()
-                        }
-                    }
-                )
+                DaymarkApp(database = database, resumeTick = resumeTick)
             }
         }
     }
@@ -169,14 +84,32 @@ private enum class MainTab(val title: String, val icon: ImageVector) {
 @Composable
 private fun DaymarkApp(
     database: AppDatabase,
-    onConnectGoogle: () -> Unit,
-    onSyncGoogle: () -> Unit
+    resumeTick: Int
 ) {
     var selectedTab by remember { mutableStateOf(MainTab.DASHBOARD) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     var timerTick by remember { mutableLongStateOf(0L) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+
+    // Calendars already on the phone (Google, Outlook, Samsung, ...), read through Android's Calendar Provider.
+    var calendarAccess by remember { mutableStateOf(DeviceCalendarSync.hasPermission(context)) }
+    val syncCalendars: (Boolean) -> Unit = { announce ->
+        coroutineScope.launch {
+            runCatching { DeviceCalendarSync.sync(context, database) }
+                .onSuccess { count -> if (announce) Toast.makeText(context, "Synced $count calendar events", Toast.LENGTH_SHORT).show() }
+                .onFailure { error -> if (announce) Toast.makeText(context, "Calendar sync failed: ${error.message}", Toast.LENGTH_LONG).show() }
+        }
+    }
+    val calendarPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        calendarAccess = granted
+        if (granted) syncCalendars(true)
+        else Toast.makeText(context, "Calendar access was not granted. You can allow it in the phone's app settings.", Toast.LENGTH_LONG).show()
+    }
+    LaunchedEffect(resumeTick) {
+        calendarAccess = DeviceCalendarSync.hasPermission(context)
+        if (calendarAccess) syncCalendars(false)
+    }
     val subjects by database.subjectDao().observeAll().collectAsState(initial = emptyList())
     val sessions by database.studySessionDao().observeAll().collectAsState(initial = emptyList())
     val tasks by database.plannedTaskDao().observeAll().collectAsState(initial = emptyList())
@@ -338,8 +271,9 @@ private fun DaymarkApp(
                 modifier = Modifier.padding(padding),
                 database = database,
                 calendars = calendars,
-                onConnectGoogle = onConnectGoogle,
-                onSyncGoogle = onSyncGoogle,
+                calendarAccess = calendarAccess,
+                onRequestCalendarAccess = { calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR) },
+                onSyncCalendars = { syncCalendars(true) },
                 onToggleCalendar = { id, visible ->
                     coroutineScope.launch(Dispatchers.IO) { database.googleCalendarDao().setVisible(id, visible) }
                 }

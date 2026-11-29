@@ -408,14 +408,15 @@ private fun touchesDate(event: GridEvent, date: LocalDate, zone: ZoneId): Boolea
     return event.startMillis < nextStart && event.endMillis > dayStart
 }
 
-/** Minutes-of-day range this event covers on [date], clipped to the grid; null if it is not visible. */
+/** Minutes-of-day range this event covers on [date], clipped to the grid; null if it is not visible that day. */
 private fun minutesOnDate(event: GridEvent, date: LocalDate, zone: ZoneId, minBound: Int, maxBound: Int): Pair<Int, Int>? {
     val dayStart = date.atStartOfDay(zone).toInstant().toEpochMilli()
     val nextStart = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    // Zero-length events still get a visible 15 minutes, but ONLY on the day(s) they really occupy.
+    val eventEnd = maxOf(event.endMillis, event.startMillis + 15 * 60_000L)
+    if (event.startMillis >= nextStart || eventEnd <= dayStart) return null
     val start = maxOf(event.startMillis, dayStart)
-    var end = minOf(event.endMillis, nextStart)
-    if (end <= start) end = minOf(start + 15 * 60_000L, nextStart)
-    if (end <= start) return null
+    val end = minOf(eventEnd, nextStart)
     val startMinute = ((start - dayStart) / 60_000L).toInt().coerceAtLeast(minBound)
     val endMinute = ((end - dayStart) / 60_000L).toInt().coerceAtMost(maxBound)
     return if (endMinute > startMinute) startMinute to endMinute else null

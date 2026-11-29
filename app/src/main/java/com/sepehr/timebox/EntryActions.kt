@@ -2,6 +2,11 @@ package com.sepehr.timebox
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import android.content.ContentUris
+import android.content.Context
+import android.content.Intent
+import android.provider.CalendarContract
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.sepehr.timebox.calendar.JalaliDate
 import com.sepehr.timebox.data.AppDatabase
@@ -48,7 +54,9 @@ data class ReadOnlyEntry(
     val subtitle: String,
     val startMillis: Long,
     val endMillis: Long,
-    val allDay: Boolean
+    val allDay: Boolean,
+    /** Id in Android's Calendar Provider, used to open the event in the phone's Calendar app. */
+    val deviceEventId: Long? = null
 )
 
 @Stable
@@ -81,6 +89,7 @@ fun EntryActionDialogs(
     onStartTask: (PlannedTaskEntity, String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     state.task?.let { task ->
         TaskActionsDialog(
@@ -165,15 +174,29 @@ fun EntryActionDialogs(
                         Text(entry.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(
-                        "Google Calendar events are read-only in Daymark. Change or delete them in Google Calendar.",
+                        "Calendar events from your phone are read-only in Daymark. Change or delete them in your Calendar app.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             },
+            dismissButton = {
+                if (entry.deviceEventId != null) {
+                    TextButton(onClick = { openInCalendarApp(context, entry.deviceEventId, entry); state.readOnly = null }) { Text("Open in Calendar app") }
+                }
+            },
             confirmButton = { TextButton(onClick = { state.readOnly = null }) { Text("Close") } }
         )
     }
+}
+
+private fun openInCalendarApp(context: Context, eventId: Long, entry: ReadOnlyEntry) {
+    val intent = Intent(Intent.ACTION_VIEW)
+        .setData(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId))
+        .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, entry.startMillis)
+        .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, entry.endMillis)
+    runCatching { context.startActivity(intent) }
+        .onFailure { Toast.makeText(context, "No Calendar app found on this phone", Toast.LENGTH_SHORT).show() }
 }
 
 @Composable

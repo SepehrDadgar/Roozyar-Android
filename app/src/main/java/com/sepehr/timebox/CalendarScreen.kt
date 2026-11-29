@@ -99,13 +99,13 @@ fun CalendarScreen(
                 val calendar = visibleCalendarMap[event.calendarId]
                 add(CalendarEntry(
                     title = event.title,
-                    subtitle = calendar?.summary ?: "Google Calendar",
+                    subtitle = calendar?.summary ?: "Phone calendar",
                     startMillis = event.startEpochMillis,
                     endMillis = event.endEpochMillis,
                     color = event.color.ifBlank { calendar?.color ?: "#4285F4" },
                     allDay = event.allDay,
                     source = "Google",
-                    tag = ReadOnlyEntry(event.title, calendar?.summary ?: "Google Calendar", event.startEpochMillis, event.endEpochMillis, event.allDay)
+                    tag = ReadOnlyEntry(event.title, calendar?.summary ?: "Phone calendar", event.startEpochMillis, event.endEpochMillis, event.allDay, event.eventKey.substringAfter("::", "").substringBefore("@").toLongOrNull())
                 ))
             }
         }
