@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_channel_timer_name">Active timer</string>
+    <string name="core_channel_timer_desc">Shows the running focus or break timer</string>
+    <string name="core_channel_alerts_name">Timer finished</string>
+    <string name="core_channel_alerts_desc">Sound and vibration when a focus or break target is reached</string>
+    <string name="core_notif_break">Break</string>
+    <string name="core_notif_focus_session">Focus session</string>
+    <string name="core_notif_break_finished_short">Break finished</string>
+    <string name="core_notif_focus_finished_short">Focus session finished</string>
+    <string name="core_notif_overtime">Overtime · %1$s extra</string>
+    <string name="core_notif_remaining">%1$s remaining</string>
+    <string name="core_notif_action_finish">Finish</string>
+    <string name="core_notif_break_finished">Break finished</string>
+    <string name="core_notif_focus_target_reached">Focus target reached</string>
+    <string name="core_notif_still_running">The timer is still running. Finish when you\'re ready.</string>
+    <string name="core_err_backup_destination">Could not open the selected backup destination</string>
+    <string name="core_err_backup_read">Could not read the selected backup file</string>
+    <string name="core_err_backup_invalid">This file does not look like a Roozyar backup or a supported Time Box export. Your existing data was not changed.</string>
+    <string name="core_err_calendar_access_denied">Calendar access has not been granted</string>
+    <string name="core_calendar_default_name">Calendar</string>
+    <string name="core_event_untitled">Untitled event</string>
+</resources>

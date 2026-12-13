@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
+import com.sepehr.timebox.R
 import com.sepehr.timebox.data.AppDatabase
 import com.sepehr.timebox.data.GoogleCalendarEntity
 import com.sepehr.timebox.data.GoogleEventEntity
@@ -22,7 +23,7 @@ import java.time.ZoneOffset
  * Android's Calendar Provider and caches them in the local database.
  *
  * Why this instead of signing in to Google: there is no OAuth client, no Google Cloud project, no app
- * verification, and it works for every account the phone already syncs. It is read-only; Daymark never
+ * verification, and it works for every account the phone already syncs. It is read-only; Roozyar never
  * changes anything in your calendars. The cache tables are still named google_* for database compatibility.
  */
 object DeviceCalendarSync {
@@ -39,12 +40,12 @@ object DeviceCalendarSync {
         from: Instant = LocalDate.now().minusDays(60).atStartOfDay(ZoneId.systemDefault()).toInstant(),
         until: Instant = LocalDate.now().plusDays(365).atStartOfDay(ZoneId.systemDefault()).toInstant()
     ): Int = withContext(Dispatchers.IO) {
-        check(hasPermission(context)) { "Calendar access has not been granted" }
+        check(hasPermission(context)) { context.getString(R.string.core_err_calendar_access_denied) }
         val resolver = context.contentResolver
         val dao = database.googleCalendarDao()
         val existing = dao.allCalendarsNow().associateBy { it.calendarId }
 
-        val calendars = readCalendars(resolver, existing)
+        val calendars = readCalendars(resolver, existing, context.getString(R.string.core_calendar_default_name))
         if (calendars.isEmpty()) {
             dao.clearEvents()
             dao.clearCalendars()
@@ -55,7 +56,7 @@ object DeviceCalendarSync {
         dao.deleteEventsExcept(calendarIds)
         dao.saveCalendars(calendars)
 
-        val events = readEvents(resolver, calendars, from.toEpochMilli(), until.toEpochMilli())
+        val events = readEvents(resolver, calendars, from.toEpochMilli(), until.toEpochMilli(), context.getString(R.string.core_event_untitled))
         val byCalendar = events.groupBy { it.calendarId }
         for (calendar in calendars) {
             dao.deleteEventsInRange(calendar.calendarId, from.toEpochMilli(), until.toEpochMilli())
@@ -65,7 +66,7 @@ object DeviceCalendarSync {
     }
 
     /** Only calendars that are switched on in the phone's own Calendar app; the provider does not expand events for hidden ones. */
-    private fun readCalendars(resolver: ContentResolver, existing: Map<String, GoogleCalendarEntity>): List<GoogleCalendarEntity> {
+    private fun readCalendars(resolver: ContentResolver, existing: Map<String, GoogleCalendarEntity>, defaultName: String): List<GoogleCalendarEntity> {
         val projection = arrayOf(
             CalendarContract.Calendars._ID,
             CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
@@ -85,7 +86,7 @@ object DeviceCalendarSync {
                 result.add(
                     GoogleCalendarEntity(
                         calendarId = id,
-                        summary = cursor.getString(1)?.takeIf { it.isNotBlank() } ?: "Calendar",
+                        summary = cursor.getString(1)?.takeIf { it.isNotBlank() } ?: defaultName,
                         color = hexColor(cursor.getInt(3)),
                         visible = existing[id]?.visible ?: true,
                         accountEmail = cursor.getString(2).orEmpty()
@@ -100,7 +101,8 @@ object DeviceCalendarSync {
         resolver: ContentResolver,
         calendars: List<GoogleCalendarEntity>,
         fromMillis: Long,
-        untilMillis: Long
+        untilMillis: Long,
+        untitledTitle: String
     ): List<GoogleEventEntity> {
         val calendarsById = calendars.associateBy { it.calendarId }
 
@@ -163,7 +165,7 @@ object DeviceCalendarSync {
                     GoogleEventEntity(
                         eventKey = "${calendar.calendarId}::$eventId@$begin",
                         calendarId = calendar.calendarId,
-                        title = cursor.getString(3)?.takeIf { it.isNotBlank() } ?: "Untitled event",
+                        title = cursor.getString(3)?.takeIf { it.isNotBlank() } ?: untitledTitle,
                         startEpochMillis = begin,
                         endEpochMillis = end,
                         allDay = allDay,

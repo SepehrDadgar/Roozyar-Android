@@ -16,11 +16,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sepehr.timebox.data.StudySessionEntity
 import com.sepehr.timebox.calendar.JalaliDate
 import com.sepehr.timebox.data.SubjectEntity
+import android.content.Context
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -51,22 +54,22 @@ fun InsightsScreen(
     var deleteTarget by remember { mutableStateOf<StudySessionEntity?>(null) }
 
     ScreenColumn(modifier) {
-        ScreenHeader(title = "Insights", subtitle = "A record of the work you actually did.")
+        ScreenHeader(title = stringResource(R.string.box_ins_title), subtitle = stringResource(R.string.box_ins_subtitle))
         Row(horizontalArrangement = Arrangement.spacedBy(Space.gap)) {
-            StatTile("Today", formatMinutes(todaySeconds), Modifier.weight(1f))
-            StatTile("This week", formatMinutes(weekSeconds), Modifier.weight(1f))
-            StatTile("Sessions", sessions.size.toString(), Modifier.weight(1f))
+            StatTile(stringResource(R.string.box_today), formatMinutes(todaySeconds), Modifier.weight(1f))
+            StatTile(stringResource(R.string.box_ins_this_week), formatMinutes(weekSeconds), Modifier.weight(1f))
+            StatTile(stringResource(R.string.box_ins_sessions), sessions.size.toString(), Modifier.weight(1f))
         }
-        DaymarkCard {
-            SectionHeader("Study activity", trailing = {
-                Text("${currentStudyStreak(sessions)} day streak", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
+        RoozyarCard {
+            SectionHeader(stringResource(R.string.box_ins_study_activity), trailing = {
+                Text(stringResource(R.string.box_ins_streak, currentStudyStreak(sessions)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
             })
             ActivityHeatmap(sessions = sessions)
-            Text("Your activity is based on completed sessions, not planned time.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.box_ins_activity_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        DaymarkCard {
-            SectionHeader("Time by subject")
-            if (subjectTotals.isEmpty()) EmptyHint("Your subject breakdown will appear here.")
+        RoozyarCard {
+            SectionHeader(stringResource(R.string.box_ins_time_by_subject))
+            if (subjectTotals.isEmpty()) EmptyHint(stringResource(R.string.box_ins_subject_empty))
             val subjectColors = sessions.associate { it.subjectName to it.subjectColor }
             val max = subjectTotals.firstOrNull()?.second?.coerceAtLeast(1L) ?: 1L
             subjectTotals.take(6).forEach { (subject, seconds) ->
@@ -75,22 +78,22 @@ fun InsightsScreen(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(10.dp).background(color, CircleShape))
                         Spacer(Modifier.width(8.dp))
-                        Text(subject, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Text(boxInsLabel(LocalContext.current, subject), fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                         Text(formatMinutes(seconds), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     ProgressBar(progress = seconds.toFloat() / max, color = color)
                 }
             }
         }
-        SectionHeader("Session history", trailing = {
+        SectionHeader(stringResource(R.string.box_ins_history), trailing = {
             FilledTonalButton(onClick = { showManual = true }) {
                 Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(5.dp))
-                Text("Add manually")
+                Text(stringResource(R.string.box_ins_add_manually))
             }
         })
         if (sessions.isEmpty()) {
-            EmptyHint("No completed study sessions yet. Start a timer and your work will be recorded here.")
+            EmptyHint(stringResource(R.string.box_ins_history_empty))
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(Space.tight)) {
                 sessions.take(30).forEach { session ->
@@ -107,24 +110,26 @@ fun InsightsScreen(
     deleteTarget?.let { session ->
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
-            title = { Text("Delete session?") },
-            text = { Text("This removes the recorded session from your local history.") },
-            confirmButton = { TextButton(onClick = { onDeleteSession(session.id); deleteTarget = null }) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Cancel") } }
+            title = { Text(stringResource(R.string.box_ins_delete_title)) },
+            text = { Text(stringResource(R.string.box_ins_delete_text)) },
+            confirmButton = { TextButton(onClick = { onDeleteSession(session.id); deleteTarget = null }) { Text(stringResource(R.string.box_delete)) } },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text(stringResource(R.string.box_cancel)) } }
         )
     }
 }
 
 @Composable
 private fun SessionHistoryCard(session: StudySessionEntity, onEdit: () -> Unit, onDelete: () -> Unit) {
+    val ctx = LocalContext.current
+    val subjectLabel = boxInsLabel(ctx, session.subjectName)
     AccentCard(accent = parseHexColor(session.subjectColor), onClick = onEdit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(session.taskTitle.ifBlank { session.subjectName }, style = MaterialTheme.typography.titleSmall)
-            Text(listOf(session.subjectName, session.course, session.chapter, session.project).filter { it.isNotBlank() }.joinToString(" · ") + " · ${formatMinutes(session.actualSeconds)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(session.taskTitle.ifBlank { subjectLabel }, style = MaterialTheme.typography.titleSmall)
+            Text(listOf(subjectLabel, session.course, session.chapter, session.project).filter { it.isNotBlank() }.joinToString(" · ") + " · ${formatMinutes(session.actualSeconds)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(Instant.ofEpochMilli(session.startEpochMillis).atZone(ZoneId.systemDefault()).toLocalDate().let { "${JalaliDate.from(it).format()} · $it" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "Edit session", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-        IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "Delete session", tint = MaterialTheme.colorScheme.error) }
+        IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.box_ins_edit_session_desc), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.box_ins_delete_session_desc), tint = MaterialTheme.colorScheme.error) }
     }
 }
 
@@ -144,28 +149,28 @@ private fun ManualSessionDialog(subjects: List<SubjectEntity>, onDismiss: () -> 
     val palette = listOf("#5277D8", "#0F9D8A", "#D58B37", "#8E63C7", "#D56B65", "#3986A8")
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add past session") },
+        title = { Text(stringResource(R.string.box_ins_add_past)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(subject, { subject = it; chosenColor = null }, label = { Text("Subject") }, singleLine = true)
-                Text("Block color", style = MaterialTheme.typography.labelMedium)
+                OutlinedTextField(subject, { subject = it; chosenColor = null }, label = { Text(stringResource(R.string.box_subject)) }, singleLine = true)
+                Text(stringResource(R.string.box_block_color), style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FilterChip(selected = chosenColor == null, onClick = { chosenColor = null }, label = { Text("Auto") })
+                    FilterChip(selected = chosenColor == null, onClick = { chosenColor = null }, label = { Text(stringResource(R.string.box_ins_auto)) })
                     palette.forEach { color ->
                         FilterChip(selected = chosenColor == color, onClick = { chosenColor = color }, label = {
                             androidx.compose.foundation.layout.Box(Modifier.size(14.dp).background(parseHexColor(color), RoundedCornerShape(50)))
                         })
                     }
                 }
-                OutlinedTextField(task, { task = it }, label = { Text("What did you study?") }, singleLine = true)
-                OutlinedTextField(course, { course = it }, label = { Text("Course (optional)") }, singleLine = true)
-                OutlinedTextField(chapter, { chapter = it }, label = { Text("Chapter (optional)") }, singleLine = true)
-                OutlinedTextField(project, { project = it }, label = { Text("Project (optional)") }, singleLine = true)
-                OutlinedTextField(jalaliDate, { jalaliDate = it.filter { ch -> ch.isDigit() || ch == '/' }.take(10) }, label = { Text("Jalali date (yyyy/mm/dd)") }, singleLine = true, placeholder = { Text("1405/09/06") })
-                OutlinedTextField(startTime, { startTime = it.take(5) }, label = { Text("Start time (HH:mm)") }, singleLine = true, placeholder = { Text("09:30") })
-                OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Duration (minutes)") }, singleLine = true)
-                OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, minLines = 2)
-                OutlinedTextField(tags, { tags = it }, label = { Text("Tags") }, singleLine = true)
+                OutlinedTextField(task, { task = it }, label = { Text(stringResource(R.string.box_ins_what_studied)) }, singleLine = true)
+                OutlinedTextField(course, { course = it }, label = { Text(stringResource(R.string.box_ins_course_optional)) }, singleLine = true)
+                OutlinedTextField(chapter, { chapter = it }, label = { Text(stringResource(R.string.box_ins_chapter_optional)) }, singleLine = true)
+                OutlinedTextField(project, { project = it }, label = { Text(stringResource(R.string.box_ins_project_optional)) }, singleLine = true)
+                OutlinedTextField(jalaliDate, { jalaliDate = it.filter { ch -> ch.isDigit() || ch == '/' }.take(10) }, label = { Text(stringResource(R.string.box_jalali_date)) }, singleLine = true, placeholder = { Text("1405/09/06") })
+                OutlinedTextField(startTime, { startTime = it.take(5) }, label = { Text(stringResource(R.string.box_start_time)) }, singleLine = true, placeholder = { Text("09:30") })
+                OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text(stringResource(R.string.box_duration_minutes)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(R.string.box_notes)) }, minLines = 2)
+                OutlinedTextField(tags, { tags = it }, label = { Text(stringResource(R.string.box_tags)) }, singleLine = true)
             }
         },
         confirmButton = {
@@ -175,9 +180,9 @@ private fun ManualSessionDialog(subjects: List<SubjectEntity>, onDismiss: () -> 
                 val name = subject.ifBlank { "General" }
                 val autoColor = subjects.firstOrNull { it.name.equals(name, true) }?.colorHex ?: suggestedSubjectColor(name)
                 onSave(StudySessionEntity(subjectName = name, subjectColor = chosenColor ?: autoColor, taskTitle = task, course = course, chapter = chapter, project = project, notes = notes, tagsCsv = tags, startEpochMillis = start, endEpochMillis = start + duration * 60_000L, actualSeconds = duration * 60L))
-            }, enabled = parseJalaliStart(jalaliDate, startTime) != null) { Text("Save session") }
+            }, enabled = parseJalaliStart(jalaliDate, startTime) != null) { Text(stringResource(R.string.box_ins_save_session)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.box_cancel)) } }
     )
 }
 
@@ -198,11 +203,11 @@ internal fun EditSessionDialog(session: StudySessionEntity, onDismiss: () -> Uni
     val palette = listOf("#5277D8", "#0F9D8A", "#D58B37", "#8E63C7", "#D56B65", "#3986A8")
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit session") },
+        title = { Text(stringResource(R.string.box_ins_edit_session)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(subject, { subject = it }, label = { Text("Subject") }, singleLine = true)
-                Text("Block color", style = MaterialTheme.typography.labelMedium)
+                OutlinedTextField(subject, { subject = it }, label = { Text(stringResource(R.string.box_subject)) }, singleLine = true)
+                Text(stringResource(R.string.box_block_color), style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                     palette.forEach { option ->
                         FilterChip(selected = color == option, onClick = { color = option }, label = {
@@ -210,15 +215,15 @@ internal fun EditSessionDialog(session: StudySessionEntity, onDismiss: () -> Uni
                         })
                     }
                 }
-                OutlinedTextField(task, { task = it }, label = { Text("Task") }, singleLine = true)
-                OutlinedTextField(course, { course = it }, label = { Text("Course") }, singleLine = true)
-                OutlinedTextField(chapter, { chapter = it }, label = { Text("Chapter") }, singleLine = true)
-                OutlinedTextField(project, { project = it }, label = { Text("Project") }, singleLine = true)
-                OutlinedTextField(jalaliDate, { jalaliDate = it.filter { ch -> ch.isDigit() || ch == '/' }.take(10) }, label = { Text("Jalali date (yyyy/mm/dd)") }, singleLine = true)
-                OutlinedTextField(startTime, { startTime = it.take(5) }, label = { Text("Start time (HH:mm)") }, singleLine = true)
-                OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Duration (minutes)") }, singleLine = true)
-                OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, minLines = 2)
-                OutlinedTextField(tags, { tags = it }, label = { Text("Tags") }, singleLine = true)
+                OutlinedTextField(task, { task = it }, label = { Text(stringResource(R.string.box_task)) }, singleLine = true)
+                OutlinedTextField(course, { course = it }, label = { Text(stringResource(R.string.box_course)) }, singleLine = true)
+                OutlinedTextField(chapter, { chapter = it }, label = { Text(stringResource(R.string.box_chapter)) }, singleLine = true)
+                OutlinedTextField(project, { project = it }, label = { Text(stringResource(R.string.box_project)) }, singleLine = true)
+                OutlinedTextField(jalaliDate, { jalaliDate = it.filter { ch -> ch.isDigit() || ch == '/' }.take(10) }, label = { Text(stringResource(R.string.box_jalali_date)) }, singleLine = true)
+                OutlinedTextField(startTime, { startTime = it.take(5) }, label = { Text(stringResource(R.string.box_start_time)) }, singleLine = true)
+                OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text(stringResource(R.string.box_duration_minutes)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(R.string.box_notes)) }, minLines = 2)
+                OutlinedTextField(tags, { tags = it }, label = { Text(stringResource(R.string.box_tags)) }, singleLine = true)
             }
         },
         confirmButton = {
@@ -226,10 +231,24 @@ internal fun EditSessionDialog(session: StudySessionEntity, onDismiss: () -> Uni
                 val duration = minutes.toLongOrNull()?.coerceIn(1L, 1440L) ?: (session.actualSeconds / 60L).coerceAtLeast(1L)
                 val start = parseJalaliStart(jalaliDate, startTime) ?: return@Button
                 onSave(session.copy(subjectName = subject.ifBlank { "General" }, subjectColor = color, taskTitle = task, course = course, chapter = chapter, project = project, notes = notes, tagsCsv = tags, startEpochMillis = start, endEpochMillis = start + duration * 60_000L, actualSeconds = duration * 60L))
-            }, enabled = parseJalaliStart(jalaliDate, startTime) != null) { Text("Save changes") }
+            }, enabled = parseJalaliStart(jalaliDate, startTime) != null) { Text(stringResource(R.string.box_ins_save_changes)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.box_cancel)) } }
     )
+}
+
+private fun boxInsLabel(context: Context, name: String): String = when (name.lowercase()) {
+    "general" -> context.getString(R.string.box_cat_general)
+    "study" -> context.getString(R.string.box_cat_study)
+    "university" -> context.getString(R.string.box_cat_university)
+    "research" -> context.getString(R.string.box_cat_research)
+    "work" -> context.getString(R.string.box_cat_work)
+    "job" -> context.getString(R.string.box_cat_job)
+    "exercise" -> context.getString(R.string.box_cat_exercise)
+    "health" -> context.getString(R.string.box_cat_health)
+    "personal" -> context.getString(R.string.box_cat_personal)
+    "errands" -> context.getString(R.string.box_cat_errands)
+    else -> name
 }
 
 private fun formatJalaliInput(date: LocalDate): String {

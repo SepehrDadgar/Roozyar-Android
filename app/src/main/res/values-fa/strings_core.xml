@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_channel_timer_name">زمان‌سنج فعال</string>
+    <string name="core_channel_timer_desc">زمان‌سنج در حال اجرای تمرکز یا استراحت را نشان می‌دهد</string>
+    <string name="core_channel_alerts_name">پایان زمان‌سنج</string>
+    <string name="core_channel_alerts_desc">صدا و لرزش هنگام رسیدن به هدف تمرکز یا استراحت</string>
+    <string name="core_notif_break">استراحت</string>
+    <string name="core_notif_focus_session">جلسه تمرکز</string>
+    <string name="core_notif_break_finished_short">استراحت تمام شد</string>
+    <string name="core_notif_focus_finished_short">جلسه تمرکز تمام شد</string>
+    <string name="core_notif_overtime">اضافه‌زمان · %1$s</string>
+    <string name="core_notif_remaining">%1$s مانده</string>
+    <string name="core_notif_action_finish">پایان</string>
+    <string name="core_notif_break_finished">استراحت تمام شد</string>
+    <string name="core_notif_focus_target_reached">به هدف تمرکز رسیدی</string>
+    <string name="core_notif_still_running">زمان‌سنج هنوز در حال اجراست. هر وقت آماده بودی، پایان را بزن.</string>
+    <string name="core_err_backup_destination">مقصد انتخاب‌شده برای پشتیبان باز نشد</string>
+    <string name="core_err_backup_read">فایل پشتیبان انتخاب‌شده خوانده نشد</string>
+    <string name="core_err_backup_invalid">این فایل شبیه پشتیبان روزیار یا خروجی پشتیبانی‌شده تایم‌باکس نیست. داده‌های فعلی‌ات تغییری نکرد.</string>
+    <string name="core_err_calendar_access_denied">دسترسی به تقویم داده نشده است</string>
+    <string name="core_calendar_default_name">تقویم</string>
+    <string name="core_event_untitled">رویداد بدون عنوان</string>
+</resources>

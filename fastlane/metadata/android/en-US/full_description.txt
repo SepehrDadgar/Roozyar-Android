@@ -1,0 +1,18 @@
+Roozyar (روزیار, "the day's companion") is an offline planner for people who study and work in blocks of time. It puts a Jalali (Persian) calendar, time boxing and a Pomodoro-style study timer in one app, with Persian as the default language and English one tap away in Settings.
+
+<b>Plan your day</b>
+• Calendar with Month, Week, 3-day, Day and Schedule views. Jalali dates come first, Gregorian dates sit beside them, and the week starts on Saturday.
+• An hour grid you can pinch to zoom. Long-press and drag to create a task.
+• Time Box: three daily priorities, a brain dump you can turn into tasks, and a half-hour timeline.
+
+<b>Focus and study</b>
+• Pomodoro timer with your own focus and break lengths. It keeps counting after the target, so you decide when to finish.
+• Every focus session is saved with subject, task, chapter, notes and tags.
+• A year-long study heatmap, streaks, and daily and weekly goals that step up when you reach them.
+
+<b>Your calendars, your data</b>
+• Shows events from the calendars already on your phone (read-only). Roozyar never changes them.
+• Everything is stored on your phone. There is no account, no ads, no tracking, and the app does not ask for internet access.
+• Export and import backups as JSON.
+
+Light and dark themes, optional Material You colors on Android 12 and newer.

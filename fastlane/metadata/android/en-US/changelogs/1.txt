@@ -1,0 +1,1 @@
+First release: Jalali calendar, time boxing, Pomodoro study timer, study heatmap and goals, read-only phone calendars, JSON backup. Persian and English.

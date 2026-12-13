@@ -25,6 +25,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -58,27 +59,41 @@ fun SettingsScreen(
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch(Dispatchers.IO) {
             runCatching { BackupManager.export(context, database, uri) }
-                .onSuccess { launch(Dispatchers.Main) { Toast.makeText(context, "Backup exported", Toast.LENGTH_SHORT).show() } }
-                .onFailure { error -> launch(Dispatchers.Main) { Toast.makeText(context, "Export failed: ${error.message}", Toast.LENGTH_LONG).show() } }
+                .onSuccess { launch(Dispatchers.Main) { Toast.makeText(context, context.getString(R.string.settings_backup_exported), Toast.LENGTH_SHORT).show() } }
+                .onFailure { error -> launch(Dispatchers.Main) { Toast.makeText(context, context.getString(R.string.settings_export_failed, error.message ?: ""), Toast.LENGTH_LONG).show() } }
         }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> pendingImportUri = uri }
 
     ScreenColumn(modifier) {
-        ScreenHeader(title = "Settings", subtitle = "Your app, your rhythm.")
+        ScreenHeader(title = stringResource(R.string.settings_title), subtitle = stringResource(R.string.settings_subtitle))
 
-        DaymarkCard {
+        RoozyarCard {
+            CardTitle(stringResource(R.string.settings_language_title), stringResource(R.string.settings_language_desc))
+            val language = AppLanguage.current(context)
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
+                listOf(AppLanguage.FA to R.string.settings_language_fa, AppLanguage.EN to R.string.settings_language_en).forEach { (code, label) ->
+                    if (language == code) {
+                        Button(onClick = {}, modifier = Modifier.weight(1f)) { Text(stringResource(label)) }
+                    } else {
+                        OutlinedButton(onClick = { AppLanguage.set(context, code) }, modifier = Modifier.weight(1f)) { Text(stringResource(label)) }
+                    }
+                }
+            }
+        }
+
+        RoozyarCard {
             CardTitle(
-                "Phone calendars",
-                if (calendarAccess) "Showing events from the calendars on this phone" else "Not connected"
+                stringResource(R.string.settings_cal_title),
+                if (calendarAccess) stringResource(R.string.settings_cal_connected) else stringResource(R.string.settings_cal_not_connected)
             )
             if (!calendarAccess) {
                 Text(
-                    "Daymark can show events from the calendars already on your phone (Google, Outlook, Samsung and more) next to your plans. It reads them straight from Android, nothing is sent anywhere, and Daymark never changes them.",
+                    stringResource(R.string.settings_cal_explain),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Button(onClick = onRequestCalendarAccess, modifier = Modifier.fillMaxWidth()) { Text("Allow calendar access") }
+                Button(onClick = onRequestCalendarAccess, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_cal_allow)) }
                 TextButton(onClick = {
                     context.startActivity(
                         android.content.Intent(
@@ -86,16 +101,16 @@ fun SettingsScreen(
                             android.net.Uri.fromParts("package", context.packageName, null)
                         )
                     )
-                }) { Text("Open app settings") }
+                }) { Text(stringResource(R.string.settings_cal_open_settings)) }
             } else {
                 OutlinedButton(onClick = onSyncCalendars, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.Refresh, null, Modifier.size(17.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text("Sync now")
+                    Text(stringResource(R.string.settings_cal_sync))
                 }
                 if (calendars.isNotEmpty()) {
                     Hairline()
-                    Text("Show calendars", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.settings_cal_show), style = MaterialTheme.typography.labelLarge)
                     calendars.forEach { calendar ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(12.dp).background(parseHexColor(calendar.color), RoundedCornerShape(4.dp)))
@@ -111,28 +126,28 @@ fun SettingsScreen(
                     }
                 } else {
                     Text(
-                        "No calendars found yet. To bring in your Google calendar, add your Google account in Android Settings > Accounts, then tap Sync now.",
+                        stringResource(R.string.settings_cal_none),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Text(
-                    "Calendars switched off in your phone's Calendar app don't appear here. Events refresh each time you open Daymark.",
+                    stringResource(R.string.settings_cal_footer),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        DaymarkCard {
-            CardTitle("Pomodoro timer", "The timer keeps running after the target until you finish it. Notifications include sound and vibration.")
+        RoozyarCard {
+            CardTitle(stringResource(R.string.settings_timer_title), stringResource(R.string.settings_timer_desc))
             Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
-                OutlinedTextField(focus, { focus = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("Focus min") }, singleLine = true)
-                OutlinedTextField(shortBreak, { shortBreak = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("Short break") }, singleLine = true)
+                OutlinedTextField(focus, { focus = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.settings_focus_min)) }, singleLine = true)
+                OutlinedTextField(shortBreak, { shortBreak = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.settings_short_break)) }, singleLine = true)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
-                OutlinedTextField(longBreak, { longBreak = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("Long break") }, singleLine = true)
-                OutlinedTextField(longBreakAfter, { longBreakAfter = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f), label = { Text("Long break after") }, singleLine = true)
+                OutlinedTextField(longBreak, { longBreak = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.settings_long_break)) }, singleLine = true)
+                OutlinedTextField(longBreakAfter, { longBreakAfter = it.filter(Char::isDigit).take(2) }, modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.settings_long_break_after)) }, singleLine = true)
             }
             Button(onClick = {
                 preferences.edit()
@@ -141,50 +156,53 @@ fun SettingsScreen(
                     .putInt("long_break_minutes", longBreak.toIntOrNull()?.coerceIn(1, 120) ?: 20)
                     .putInt("long_break_after", longBreakAfter.toIntOrNull()?.coerceIn(1, 12) ?: 4)
                     .apply()
-                Toast.makeText(context, "Timer settings saved", Toast.LENGTH_SHORT).show()
-            }, modifier = Modifier.fillMaxWidth()) { Text("Save timer settings") }
+                Toast.makeText(context, context.getString(R.string.settings_timer_saved), Toast.LENGTH_SHORT).show()
+            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_timer_save)) }
         }
 
-        DaymarkCard {
-            CardTitle("Appearance", "Daymark uses its own calm palette so it looks the same everywhere. Turn this on to follow your phone's wallpaper colors instead (Android 12+).")
+        RoozyarCard {
+            CardTitle(stringResource(R.string.settings_appearance_title), stringResource(R.string.settings_appearance_desc))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Match system colors", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.settings_match_system), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 Switch(
-                    checked = DaymarkAppearance.useSystemColors,
+                    checked = RoozyarAppearance.useSystemColors,
                     enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                     onCheckedChange = { enabled ->
-                        DaymarkAppearance.useSystemColors = enabled
+                        RoozyarAppearance.useSystemColors = enabled
                         preferences.edit().putBoolean("dynamic_color", enabled).apply()
                     }
                 )
             }
         }
 
-        DaymarkCard {
-            CardTitle("Backup and restore", "Your planner data lives on this device. Export backups regularly, especially before changing phones or reinstalling.")
+        RoozyarCard {
+            CardTitle(stringResource(R.string.settings_backup_title), stringResource(R.string.settings_backup_desc))
             Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
-                Button(onClick = { exportLauncher.launch("daymark-backup-${LocalDate.now()}.json") }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.CloudUpload, null, Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("Export")
+                Button(onClick = { exportLauncher.launch("roozyar-backup-${LocalDate.now()}.json") }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.CloudUpload, null, Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text(stringResource(R.string.settings_export))
                 }
                 OutlinedButton(onClick = { importLauncher.launch("application/json") }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.CloudDownload, null, Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("Import JSON")
+                    Icon(Icons.Default.CloudDownload, null, Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text(stringResource(R.string.settings_import))
                 }
             }
-            Text("You can also import a JSON export from your old browser-based Time Box planner. Import replaces local planner data but leaves Google Calendar settings alone.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.settings_import_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        DaymarkCard(verticalSpacing = 4.dp) {
-            CardTitle("About Daymark")
-            Text("Version 0.1.0 · English interface · Persian calendar · Saturday week start", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Offline-first. No account or server required for your local planner data.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        RoozyarCard(verticalSpacing = 4.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
+                RoozyarMark(size = 40.dp)
+                CardTitle(stringResource(R.string.settings_about_title))
+            }
+            Text(stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.settings_about_offline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 
     pendingImportUri?.let { uri ->
         AlertDialog(
             onDismissRequest = { pendingImportUri = null },
-            title = { Text("Replace local planner data?") },
-            text = { Text("A Daymark backup replaces your local tasks, plans, subjects, study sessions, goals, and timer settings. A legacy Time Box export replaces planning tasks and daily priorities but preserves your study history and subjects. Export a backup first if you need the current planner data.") },
+            title = { Text(stringResource(R.string.settings_import_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_import_confirm_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingImportUri = null
@@ -195,13 +213,13 @@ fun SettingsScreen(
                                 shortBreak = preferences.getInt("short_break_minutes", 5).toString()
                                 longBreak = preferences.getInt("long_break_minutes", 20).toString()
                                 longBreakAfter = preferences.getInt("long_break_after", 4).toString()
-                                Toast.makeText(context, "Imported $it records", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, context.getString(R.string.settings_import_done, it), Toast.LENGTH_LONG).show()
                             }
-                            .onFailure { Toast.makeText(context, "Import failed: ${it.message}", Toast.LENGTH_LONG).show() }
+                            .onFailure { Toast.makeText(context, context.getString(R.string.settings_import_failed, it.message ?: ""), Toast.LENGTH_LONG).show() }
                     }
-                }) { Text("Replace and import") }
+                }) { Text(stringResource(R.string.settings_import_replace)) }
             },
-            dismissButton = { TextButton(onClick = { pendingImportUri = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pendingImportUri = null }) { Text(stringResource(R.string.settings_cancel)) } }
         )
     }
 }

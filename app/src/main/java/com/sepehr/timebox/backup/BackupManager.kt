@@ -3,6 +3,7 @@ package com.sepehr.timebox.backup
 import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
+import com.sepehr.timebox.R
 import com.sepehr.timebox.data.AppDatabase
 import com.sepehr.timebox.data.DailyPlanEntity
 import com.sepehr.timebox.data.PlannedTaskEntity
@@ -23,7 +24,7 @@ object BackupManager {
         val plans = database.dailyPlanDao().all()
 
         val root = JSONObject().apply {
-            put("app", "Daymark")
+            put("app", "Roozyar")
             put("schemaVersion", 1)
             put("exportedAt", System.currentTimeMillis())
             put("subjects", JSONArray().apply {
@@ -64,46 +65,46 @@ object BackupManager {
             })
         }
         context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(root.toString(2)) }
-            ?: throw IllegalStateException("Could not open the selected backup destination")
+            ?: throw IllegalStateException(context.getString(R.string.core_err_backup_destination))
     }
 
     suspend fun import(context: Context, database: AppDatabase, uri: Uri): Int = withContext(Dispatchers.IO) {
         val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            ?: throw IllegalStateException("Could not read the selected backup file")
+            ?: throw IllegalStateException(context.getString(R.string.core_err_backup_read))
         val root = JSONObject(text)
         val sessionsArray = root.optJSONArray("sessions") ?: JSONArray()
         val tasksArray = findTasksArray(root)
         val plansArray = root.optJSONArray("dailyPlans") ?: JSONArray()
         val subjectsArray = root.optJSONArray("subjects") ?: JSONArray()
-        val isDaymarkBackup = root.optString("app") == "Daymark" && root.has("schemaVersion") &&
+        val isRoozyarBackup = root.optString("app") in setOf("Roozyar", "Daymark") && root.has("schemaVersion") &&
             root.optJSONArray("subjects") != null && root.optJSONArray("sessions") != null &&
             root.optJSONArray("tasks") != null && root.optJSONArray("dailyPlans") != null
         val isRecognizedLegacyBackup = root.optJSONArray("tasks") != null ||
             root.optJSONArray("priorities") != null || root.opt("brainDump") is String ||
             root.optJSONObject("data")?.optJSONArray("tasks") != null ||
             root.optJSONObject("state")?.optJSONArray("tasks") != null
-        require(isDaymarkBackup || isRecognizedLegacyBackup) {
-            "This file does not look like a Daymark backup or a supported Time Box export. Your existing data was not changed."
+        require(isRoozyarBackup || isRecognizedLegacyBackup) {
+            context.getString(R.string.core_err_backup_invalid)
         }
         var imported = 0
 
         database.withTransaction {
-            // A full Daymark backup replaces all local planner records. A legacy Time Box
+            // A full Roozyar backup replaces all local planner records. A legacy Time Box
             // export only replaces planning data, so it cannot erase study history.
-            if (isDaymarkBackup) {
+            if (isRoozyarBackup) {
                 database.subjectDao().clearAll()
                 database.studySessionDao().clearAll()
             }
             database.plannedTaskDao().clearAll()
             database.dailyPlanDao().clearAll()
-            if (isDaymarkBackup) for (i in 0 until subjectsArray.length()) {
+            if (isRoozyarBackup) for (i in 0 until subjectsArray.length()) {
                 val item = subjectsArray.optJSONObject(i) ?: continue
                 val name = item.optString("name").trim()
                 if (name.isNotBlank()) database.subjectDao().insert(
                     SubjectEntity(name = name, colorHex = item.optString("colorHex", "#5277D8"))
                 )
             }
-            if (isDaymarkBackup) for (i in 0 until sessionsArray.length()) {
+            if (isRoozyarBackup) for (i in 0 until sessionsArray.length()) {
                 val item = sessionsArray.optJSONObject(i) ?: continue
                 val start = item.optLong("startEpochMillis", item.optLong("start", 0L))
                 val end = item.optLong("endEpochMillis", item.optLong("end", start))

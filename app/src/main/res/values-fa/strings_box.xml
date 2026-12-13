@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared -->
+    <string name="box_today">امروز</string>
+    <string name="box_cancel">لغو</string>
+    <string name="box_delete">حذف</string>
+    <string name="box_edit">ویرایش</string>
+    <string name="box_subject">درس</string>
+    <string name="box_task">کار</string>
+    <string name="box_notes">یادداشت</string>
+    <string name="box_tags">برچسب‌ها</string>
+    <string name="box_course">دوره</string>
+    <string name="box_chapter">فصل</string>
+    <string name="box_project">پروژه</string>
+    <string name="box_block_color">رنگ بلوک</string>
+    <string name="box_jalali_date">تاریخ شمسی (سال/ماه/روز)</string>
+    <string name="box_start_time">زمان شروع (HH:mm)</string>
+    <string name="box_duration_minutes">مدت (دقیقه)</string>
+    <string name="box_mark_done">علامت‌گذاری به‌عنوان انجام‌شده</string>
+    <string name="box_mark_not_done">علامت‌گذاری به‌عنوان انجام‌نشده</string>
+    <string name="box_priority_short">اولویت %1$d</string>
+    <string name="box_create_tasks">ساخت کارها</string>
+
+    <!-- Category / subject labels -->
+    <string name="box_cat_general">عمومی</string>
+    <string name="box_cat_study">مطالعه</string>
+    <string name="box_cat_university">دانشگاه</string>
+    <string name="box_cat_research">پژوهش</string>
+    <string name="box_cat_work">امور کاری</string>
+    <string name="box_cat_job">شغل</string>
+    <string name="box_cat_exercise">ورزش</string>
+    <string name="box_cat_health">سلامت</string>
+    <string name="box_cat_personal">شخصی</string>
+    <string name="box_cat_errands">کارهای متفرقه</string>
+
+    <!-- Insights -->
+    <string name="box_ins_title">آمار</string>
+    <string name="box_ins_subtitle">گزارشی از کارهایی که واقعاً انجام داده‌ای.</string>
+    <string name="box_ins_this_week">این هفته</string>
+    <string name="box_ins_sessions">جلسه‌ها</string>
+    <string name="box_ins_study_activity">فعالیت مطالعه</string>
+    <string name="box_ins_streak">%1$d روز پیاپی</string>
+    <string name="box_ins_activity_note">فعالیتت بر اساس جلسه‌های انجام‌شده محاسبه می‌شود، نه زمان برنامه‌ریزی‌شده.</string>
+    <string name="box_ins_time_by_subject">زمان هر درس</string>
+    <string name="box_ins_subject_empty">زمان هر درس اینجا نمایش داده می‌شود.</string>
+    <string name="box_ins_history">تاریخچه جلسه‌ها</string>
+    <string name="box_ins_add_manually">افزودن دستی</string>
+    <string name="box_ins_history_empty">هنوز جلسه مطالعه‌ای ثبت نشده است. زمان‌سنج را شروع کن تا کارت اینجا ثبت شود.</string>
+    <string name="box_ins_delete_title">جلسه حذف شود؟</string>
+    <string name="box_ins_delete_text">این کار جلسه ثبت‌شده را از تاریخچه روی دستگاهت حذف می‌کند.</string>
+    <string name="box_ins_edit_session_desc">ویرایش جلسه</string>
+    <string name="box_ins_delete_session_desc">حذف جلسه</string>
+    <string name="box_ins_add_past">افزودن جلسه گذشته</string>
+    <string name="box_ins_auto">خودکار</string>
+    <string name="box_ins_what_studied">چه چیزی مطالعه کرده‌ای؟</string>
+    <string name="box_ins_course_optional">دوره (اختیاری)</string>
+    <string name="box_ins_chapter_optional">فصل (اختیاری)</string>
+    <string name="box_ins_project_optional">پروژه (اختیاری)</string>
+    <string name="box_ins_save_session">ذخیره جلسه</string>
+    <string name="box_ins_edit_session">ویرایش جلسه</string>
+    <string name="box_ins_save_changes">ذخیره تغییرات</string>
+
+    <!-- Timebox -->
+    <string name="box_tb_title">تایم‌باکس</string>
+    <string name="box_tb_prev_day">روز قبل</string>
+    <string name="box_tb_next_day">روز بعد</string>
+    <string name="box_tb_add_task">افزودن کار</string>
+    <string name="box_tb_quick_focus">تمرکز سریع</string>
+    <string name="box_tb_top_priorities">اولویت‌های اصلی</string>
+    <string name="box_tb_brain_dump">ذهن‌ریزی</string>
+    <string name="box_tb_clear">پاک کردن</string>
+    <string name="box_tb_brain_dump_hint">هر چه در ذهن داری بنویس…</string>
+    <string name="box_tb_create_from_dump">ساخت کار از خط‌های ذهن‌ریزی</string>
+    <string name="box_tb_your_tasks">کارهایت</string>
+    <string name="box_tb_done_count">%1$d از %2$d انجام شد</string>
+    <string name="box_tb_no_tasks">هنوز کاری نداری. کاری اضافه کن، یا روی خط زمانی پایین فشار طولانی بده و بکش تا زمان‌بندی شود.</string>
+    <string name="box_tb_all_scheduled">همه‌چیز روی خط زمانی است. برای انجام، ویرایش یا حذف، روی بلوک بزن.</string>
+    <string name="box_tb_day_timeline">خط زمانی روز</string>
+    <string name="box_tb_timeline_hint">برای انتخاب ساعت‌ها فشار طولانی بده و بکش. برای بزرگ‌نمایی، دو انگشتت را از هم باز کن.</string>
+    <string name="box_tb_dump_confirm">%1$d کار زمان‌بندی‌نشده از خط‌های غیرخالی ذهن‌ریزی‌ات ساخته شود؟</string>
+    <string name="box_tb_priority_n">اولویت %1$d</string>
+    <string name="box_tb_task_meta">%1$s · %2$d دقیقه</string>
+    <string name="box_tb_task_meta_p">%1$s · %2$d دقیقه · اولویت %3$d</string>
+    <string name="box_tb_task_when">%1$s · %2$s · %3$d دقیقه</string>
+    <string name="box_tb_unscheduled">زمان‌بندی‌نشده</string>
+    <string name="box_tb_start_focus_desc">شروع جلسه تمرکز مطالعه</string>
+    <string name="box_tb_edit_task_desc">ویرایش کار</string>
+    <string name="box_tb_delete_task_desc">حذف کار</string>
+    <string name="box_tb_start_focus">شروع جلسه تمرکز</string>
+    <string name="box_tb_close">بستن</string>
+    <string name="box_tb_new_task">کار جدید</string>
+    <string name="box_tb_edit_task">ویرایش کار</string>
+    <string name="box_tb_category_subject">دسته / درس</string>
+    <string name="box_tb_estimated_minutes">زمان تخمینی (دقیقه)</string>
+    <string name="box_tb_start_time_optional">زمان شروع (HH:mm، اختیاری)</string>
+    <string name="box_tb_time_example">مثلاً 09:30</string>
+    <string name="box_tb_track_study">پیگیری با زمان‌سنج و هدف‌های مطالعه</string>
+    <string name="box_tb_priority">اولویت</string>
+    <string name="box_tb_save_task">ذخیره کار</string>
+</resources>

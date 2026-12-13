@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -7,26 +9,67 @@ plugins {
 
 android {
     namespace = "com.sepehr.timebox"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.sepehr.timebox"
+        applicationId = "com.sepehr.roozyar"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
     }
 
     // A fixed debug key (app/debug.keystore) so every CI build is signed the same way and a new build
     // installs over the previous one without uninstalling first.
     // This is the throwaway debug key with the standard debug password, not a release key.
+    // Release signing comes from keystore.properties (never committed) or is skipped, so F-Droid and CI can build unsigned.
+    val keystoreProperties = Properties().apply {
+        val file = rootProject.file("keystore.properties")
+        if (file.exists()) file.inputStream().use { load(it) }
+    }
+
     signingConfigs {
+        if (keystoreProperties.isNotEmpty()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
         getByName("debug") {
             storeFile = file("debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (keystoreProperties.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    // Only the two shipped languages (the rest come from libraries).
+    androidResources {
+        localeFilters += listOf("en", "fa")
+    }
+
+    // The language is chosen inside the app, so a bundle must not split resources by the phone's language.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
+    // No dependency metadata blobs in the APK or bundle: required for reproducible F-Droid builds, harmless elsewhere.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     buildFeatures {

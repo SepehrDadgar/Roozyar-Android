@@ -31,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sepehr.timebox.calendar.JalaliDate
 import com.sepehr.timebox.data.AppDatabase
@@ -144,15 +145,15 @@ fun EntryActionDialogs(
     state.deletingSession?.let { session ->
         AlertDialog(
             onDismissRequest = { state.deletingSession = null },
-            title = { Text("Delete session?") },
-            text = { Text("This removes the recorded session from your local history.") },
+            title = { Text(stringResource(R.string.cal_delete_session_title)) },
+            text = { Text(stringResource(R.string.cal_delete_session_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch(Dispatchers.IO) { database.studySessionDao().delete(session.id) }
                     state.deletingSession = null
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.cal_delete)) }
             },
-            dismissButton = { TextButton(onClick = { state.deletingSession = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { state.deletingSession = null }) { Text(stringResource(R.string.cal_cancel)) } }
         )
     }
 
@@ -166,7 +167,7 @@ fun EntryActionDialogs(
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        if (entry.allDay) "${JalaliDate.from(start.toLocalDate()).format()} · All day"
+                        if (entry.allDay) "${JalaliDate.from(start.toLocalDate()).format()} · ${stringResource(R.string.cal_all_day)}"
                         else "${JalaliDate.from(start.toLocalDate()).format()} · ${"%02d:%02d".format(start.hour, start.minute)} – ${"%02d:%02d".format(end.hour, end.minute)}",
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -174,7 +175,7 @@ fun EntryActionDialogs(
                         Text(entry.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(
-                        "Calendar events from your phone are read-only in Daymark. Change or delete them in your Calendar app.",
+                        stringResource(R.string.cal_readonly_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -182,10 +183,10 @@ fun EntryActionDialogs(
             },
             dismissButton = {
                 if (entry.deviceEventId != null) {
-                    TextButton(onClick = { openInCalendarApp(context, entry.deviceEventId, entry); state.readOnly = null }) { Text("Open in Calendar app") }
+                    TextButton(onClick = { openInCalendarApp(context, entry.deviceEventId, entry); state.readOnly = null }) { Text(stringResource(R.string.cal_open_in_calendar_app)) }
                 }
             },
-            confirmButton = { TextButton(onClick = { state.readOnly = null }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = { state.readOnly = null }) { Text(stringResource(R.string.cal_close)) } }
         )
     }
 }
@@ -196,7 +197,7 @@ private fun openInCalendarApp(context: Context, eventId: Long, entry: ReadOnlyEn
         .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, entry.startMillis)
         .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, entry.endMillis)
     runCatching { context.startActivity(intent) }
-        .onFailure { Toast.makeText(context, "No Calendar app found on this phone", Toast.LENGTH_SHORT).show() }
+        .onFailure { Toast.makeText(context, context.getString(R.string.cal_no_calendar_app), Toast.LENGTH_SHORT).show() }
 }
 
 @Composable
@@ -224,15 +225,15 @@ private fun SessionActionsDialog(
                 TextButton(onClick = { onEdit(); onDismiss() }) {
                     Icon(Icons.Default.Edit, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Edit")
+                    Text(stringResource(R.string.cal_edit))
                 }
                 TextButton(onClick = { onDelete(); onDismiss() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                     Icon(Icons.Default.Delete, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Delete")
+                    Text(stringResource(R.string.cal_delete))
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cal_close)) } }
     )
 }

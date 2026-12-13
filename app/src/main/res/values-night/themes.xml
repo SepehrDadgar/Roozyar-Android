@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Dark: light status/navigation icons on the dark page background. -->
-    <style name="Theme.Daymark" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/daymark_background</item>
-        <item name="android:statusBarColor">@color/daymark_background</item>
-        <item name="android:navigationBarColor">@color/daymark_background</item>
+    <style name="Theme.Roozyar" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/roozyar_background</item>
+        <item name="android:statusBarColor">@color/roozyar_background</item>
+        <item name="android:navigationBarColor">@color/roozyar_background</item>
     </style>
 </resources>

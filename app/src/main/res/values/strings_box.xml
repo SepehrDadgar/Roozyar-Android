@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared -->
+    <string name="box_today">Today</string>
+    <string name="box_cancel">Cancel</string>
+    <string name="box_delete">Delete</string>
+    <string name="box_edit">Edit</string>
+    <string name="box_subject">Subject</string>
+    <string name="box_task">Task</string>
+    <string name="box_notes">Notes</string>
+    <string name="box_tags">Tags</string>
+    <string name="box_course">Course</string>
+    <string name="box_chapter">Chapter</string>
+    <string name="box_project">Project</string>
+    <string name="box_block_color">Block color</string>
+    <string name="box_jalali_date">Jalali date (yyyy/mm/dd)</string>
+    <string name="box_start_time">Start time (HH:mm)</string>
+    <string name="box_duration_minutes">Duration (minutes)</string>
+    <string name="box_mark_done">Mark as done</string>
+    <string name="box_mark_not_done">Mark as not done</string>
+    <string name="box_priority_short">P%1$d</string>
+    <string name="box_create_tasks">Create tasks</string>
+
+    <!-- Category / subject labels -->
+    <string name="box_cat_general">General</string>
+    <string name="box_cat_study">Study</string>
+    <string name="box_cat_university">University</string>
+    <string name="box_cat_research">Research</string>
+    <string name="box_cat_work">Work</string>
+    <string name="box_cat_job">Job</string>
+    <string name="box_cat_exercise">Exercise</string>
+    <string name="box_cat_health">Health</string>
+    <string name="box_cat_personal">Personal</string>
+    <string name="box_cat_errands">Errands</string>
+
+    <!-- Insights -->
+    <string name="box_ins_title">Insights</string>
+    <string name="box_ins_subtitle">A record of the work you actually did.</string>
+    <string name="box_ins_this_week">This week</string>
+    <string name="box_ins_sessions">Sessions</string>
+    <string name="box_ins_study_activity">Study activity</string>
+    <string name="box_ins_streak">%1$d day streak</string>
+    <string name="box_ins_activity_note">Your activity is based on completed sessions, not planned time.</string>
+    <string name="box_ins_time_by_subject">Time by subject</string>
+    <string name="box_ins_subject_empty">Your subject breakdown will appear here.</string>
+    <string name="box_ins_history">Session history</string>
+    <string name="box_ins_add_manually">Add manually</string>
+    <string name="box_ins_history_empty">No completed study sessions yet. Start a timer and your work will be recorded here.</string>
+    <string name="box_ins_delete_title">Delete session?</string>
+    <string name="box_ins_delete_text">This removes the recorded session from your local history.</string>
+    <string name="box_ins_edit_session_desc">Edit session</string>
+    <string name="box_ins_delete_session_desc">Delete session</string>
+    <string name="box_ins_add_past">Add past session</string>
+    <string name="box_ins_auto">Auto</string>
+    <string name="box_ins_what_studied">What did you study?</string>
+    <string name="box_ins_course_optional">Course (optional)</string>
+    <string name="box_ins_chapter_optional">Chapter (optional)</string>
+    <string name="box_ins_project_optional">Project (optional)</string>
+    <string name="box_ins_save_session">Save session</string>
+    <string name="box_ins_edit_session">Edit session</string>
+    <string name="box_ins_save_changes">Save changes</string>
+
+    <!-- Timebox -->
+    <string name="box_tb_title">Time Box</string>
+    <string name="box_tb_prev_day">Previous day</string>
+    <string name="box_tb_next_day">Next day</string>
+    <string name="box_tb_add_task">Add task</string>
+    <string name="box_tb_quick_focus">Quick focus</string>
+    <string name="box_tb_top_priorities">Top priorities</string>
+    <string name="box_tb_brain_dump">Brain dump</string>
+    <string name="box_tb_clear">Clear</string>
+    <string name="box_tb_brain_dump_hint">Get everything out of your head…</string>
+    <string name="box_tb_create_from_dump">Create tasks from brain dump lines</string>
+    <string name="box_tb_your_tasks">Your tasks</string>
+    <string name="box_tb_done_count">%1$d/%2$d done</string>
+    <string name="box_tb_no_tasks">No tasks yet. Add a task, or long-press and drag on the timeline below to time-box one.</string>
+    <string name="box_tb_all_scheduled">Everything is on the timeline. Tap a block to complete, edit or delete it.</string>
+    <string name="box_tb_day_timeline">Day timeline</string>
+    <string name="box_tb_timeline_hint">Long-press and drag to choose hours. Pinch with two fingers to zoom.</string>
+    <string name="box_tb_dump_confirm">Create %1$d unscheduled tasks from the non-empty lines in your brain dump?</string>
+    <string name="box_tb_priority_n">Priority %1$d</string>
+    <string name="box_tb_task_meta">%1$s · %2$d min</string>
+    <string name="box_tb_task_meta_p">%1$s · %2$d min · P%3$d</string>
+    <string name="box_tb_task_when">%1$s · %2$s · %3$d min</string>
+    <string name="box_tb_unscheduled">Unscheduled</string>
+    <string name="box_tb_start_focus_desc">Start study focus session</string>
+    <string name="box_tb_edit_task_desc">Edit task</string>
+    <string name="box_tb_delete_task_desc">Delete task</string>
+    <string name="box_tb_start_focus">Start focus session</string>
+    <string name="box_tb_close">Close</string>
+    <string name="box_tb_new_task">New task</string>
+    <string name="box_tb_edit_task">Edit task</string>
+    <string name="box_tb_category_subject">Category / subject</string>
+    <string name="box_tb_estimated_minutes">Estimated minutes</string>
+    <string name="box_tb_start_time_optional">Start time (HH:mm, optional)</string>
+    <string name="box_tb_time_example">e.g. 09:30</string>
+    <string name="box_tb_track_study">Track with study timer and study goals</string>
+    <string name="box_tb_priority">Priority</string>
+    <string name="box_tb_save_task">Save task</string>
+</resources>

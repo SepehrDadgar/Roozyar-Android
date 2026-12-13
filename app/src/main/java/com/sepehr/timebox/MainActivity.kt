@@ -1,6 +1,7 @@
 package com.sepehr.timebox
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -21,6 +22,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -36,16 +39,19 @@ import com.sepehr.timebox.time.TimerService
 import com.sepehr.timebox.time.TimerState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 
 class MainActivity : ComponentActivity() {
-    private val database: AppDatabase by lazy { (application as DaymarkApplication).database }
+    private val database: AppDatabase by lazy { (application as RoozyarApplication).database }
 
     // Bumped every time the app comes to the foreground so phone calendars refresh on return.
     private var resumeTick by mutableIntStateOf(0)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
 
     override fun onResume() {
         super.onResume()
@@ -54,12 +60,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        DaymarkAppearance.useSystemColors = getSharedPreferences("daymark_settings", MODE_PRIVATE).getBoolean("dynamic_color", false)
+        RoozyarAppearance.useSystemColors = getSharedPreferences("daymark_settings", MODE_PRIVATE).getBoolean("dynamic_color", false)
         // Restore the wall-clock timer after the activity is reopened if Android or
         // the user previously stopped the service. A force-stop cannot notify while stopped.
         if (TimerState.isRunning(this)) TimerService.refresh(this)
         setContent {
-            DaymarkTheme {
+            RoozyarTheme {
                 val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
                 LaunchedEffect(Unit) {
                     if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
@@ -67,22 +73,22 @@ class MainActivity : ComponentActivity() {
                         ) != PackageManager.PERMISSION_GRANTED
                     ) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                DaymarkApp(database = database, resumeTick = resumeTick)
+                RoozyarApp(database = database, resumeTick = resumeTick)
             }
         }
     }
 }
 
-private enum class MainTab(val title: String, val icon: ImageVector) {
-    DASHBOARD("Home", Icons.Default.Home),
-    CALENDAR("Calendar", Icons.Default.CalendarMonth),
-    TIMEBOX("Time Box", Icons.Default.ViewWeek),
-    STATS("Insights", Icons.Default.Insights),
-    SETTINGS("Settings", Icons.Default.Settings)
+private enum class MainTab(@StringRes val titleRes: Int, val icon: ImageVector) {
+    DASHBOARD(R.string.main_tab_home, Icons.Default.Home),
+    CALENDAR(R.string.main_tab_calendar, Icons.Default.CalendarMonth),
+    TIMEBOX(R.string.main_tab_timebox, Icons.Default.ViewWeek),
+    STATS(R.string.main_tab_insights, Icons.Default.Insights),
+    SETTINGS(R.string.main_tab_settings, Icons.Default.Settings)
 }
 
 @Composable
-private fun DaymarkApp(
+private fun RoozyarApp(
     database: AppDatabase,
     resumeTick: Int
 ) {
@@ -97,14 +103,14 @@ private fun DaymarkApp(
     val syncCalendars: (Boolean) -> Unit = { announce ->
         coroutineScope.launch {
             runCatching { DeviceCalendarSync.sync(context, database) }
-                .onSuccess { count -> if (announce) Toast.makeText(context, "Synced $count calendar events", Toast.LENGTH_SHORT).show() }
-                .onFailure { error -> if (announce) Toast.makeText(context, "Calendar sync failed: ${error.message}", Toast.LENGTH_LONG).show() }
+                .onSuccess { count -> if (announce) Toast.makeText(context, context.getString(R.string.main_toast_synced, count), Toast.LENGTH_SHORT).show() }
+                .onFailure { error -> if (announce) Toast.makeText(context, context.getString(R.string.main_toast_sync_failed, error.message ?: ""), Toast.LENGTH_LONG).show() }
         }
     }
     val calendarPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         calendarAccess = granted
         if (granted) syncCalendars(true)
-        else Toast.makeText(context, "Calendar access was not granted. You can allow it in the phone's app settings.", Toast.LENGTH_LONG).show()
+        else Toast.makeText(context, context.getString(R.string.main_toast_cal_denied), Toast.LENGTH_LONG).show()
     }
     LaunchedEffect(resumeTick) {
         calendarAccess = DeviceCalendarSync.hasPermission(context)
@@ -159,7 +165,7 @@ private fun DaymarkApp(
     }
 
     Scaffold(
-        modifier = Modifier.testTag("daymark-root-$timerTick"),
+        modifier = Modifier.testTag("roozyar-root-$timerTick"),
         bottomBar = {
             Column {
                 Hairline()
@@ -169,7 +175,7 @@ private fun DaymarkApp(
                             selected = selectedTab == tab,
                             onClick = { selectedTab = tab },
                             icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(tab.title) }
+                            label = { Text(stringResource(tab.titleRes)) }
                         )
                     }
                 }

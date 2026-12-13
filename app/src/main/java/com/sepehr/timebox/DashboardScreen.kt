@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -106,15 +107,16 @@ fun DashboardScreen(
     ScreenColumn(modifier) {
         ScreenHeader(
             overline = greeting(),
-            title = "Your day, in focus.",
-            subtitle = "${JalaliDate.from(today).format()}  ·  ${today.format(DateTimeFormatter.ofPattern("EEEE, d MMM"))}"
+            title = stringResource(R.string.dash_title),
+            subtitle = "${JalaliDate.from(today).format()}  ·  ${today.format(DateTimeFormatter.ofPattern("EEEE, d MMM"))}",
+            trailing = { RoozyarMark(size = 44.dp) }
         )
 
-        DaymarkCard(tone = CardTone.Hero) {
+        RoozyarCard(tone = CardTone.Hero) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (activeTimer) (if (isBreak) "Break in progress" else "Focus in progress") else "Ready for a focus session", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Text(if (activeTimer) "The timer keeps running when you leave the app." else "Start a quick session or plan what you're working on.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .75f))
+                    Text(if (activeTimer) (if (isBreak) stringResource(R.string.dash_break_in_progress) else stringResource(R.string.dash_focus_in_progress)) else stringResource(R.string.dash_ready_focus), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(if (activeTimer) stringResource(R.string.dash_timer_keeps_running) else stringResource(R.string.dash_start_or_plan), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .75f))
                 }
                 Icon(if (isBreak) Icons.Default.Coffee else Icons.Default.PlayArrow, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
@@ -127,12 +129,12 @@ fun DashboardScreen(
                         accent = if (isBreak) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.tight)) {
-                        Text(if (isBreak) "Break timer" else "Focus timer", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text("Target · ${formatClock(targetSeconds)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .75f))
+                        Text(if (isBreak) stringResource(R.string.dash_break_timer) else stringResource(R.string.dash_focus_timer), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(stringResource(R.string.dash_target, formatClock(targetSeconds)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .75f))
                         OutlinedButton(onClick = onFinishTimer, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
                             Icon(Icons.Default.Stop, null, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(5.dp))
-                            Text(if (isBreak) "Finish break" else "Finish session", style = MaterialTheme.typography.labelMedium)
+                            Text(if (isBreak) stringResource(R.string.dash_finish_break) else stringResource(R.string.dash_finish_session), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
@@ -141,51 +143,51 @@ fun DashboardScreen(
                     Button(onClick = onQuickStart, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Default.PlayArrow, null)
                         Spacer(Modifier.width(6.dp))
-                        Text("Quick Start")
+                        Text(stringResource(R.string.dash_quick_start))
                     }
                     OutlinedButton(onClick = { showNewSession = true }, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
                         Icon(Icons.Default.Add, null)
                         Spacer(Modifier.width(6.dp))
-                        Text("New Session")
+                        Text(stringResource(R.string.dash_new_session))
                     }
                 }
-                TextButton(onClick = onStartBreak, modifier = Modifier.align(Alignment.End), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) { Text("Start a break") }
+                TextButton(onClick = onStartBreak, modifier = Modifier.align(Alignment.End), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) { Text(stringResource(R.string.dash_start_break)) }
             }
         }
 
-        DaymarkCard {
+        RoozyarCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Today's focus", style = MaterialTheme.typography.titleMedium)
-                    Text("${formatMinutes(todaySeconds)} studied · ${formatMinutes(goalSeconds)} goal", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.dash_todays_focus), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.dash_studied_goal, formatMinutes(todaySeconds), formatMinutes(goalSeconds)), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
-                TextButton(onClick = { showGoalEditor = true }) { Text("Edit goal") }
+                TextButton(onClick = { showGoalEditor = true }) { Text(stringResource(R.string.dash_edit_goal)) }
             }
             ProgressBar(progress = todaySeconds.toFloat() / goalSeconds.coerceAtLeast(1L), height = 10.dp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(if (todaySeconds >= goalSeconds) "Goal reached — nice work." else "${((goalSeconds - todaySeconds).coerceAtLeast(0L) / 60)} min to go", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("$todayCompletedTasks/${todayTasks.size} tasks", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (todaySeconds >= goalSeconds) stringResource(R.string.dash_goal_reached) else stringResource(R.string.dash_min_to_go, ((goalSeconds - todaySeconds).coerceAtLeast(0L) / 60).toInt()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.dash_tasks_count, todayCompletedTasks, todayTasks.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Hairline()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
-                    Text("This week", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.dash_this_week), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                     Text(formatMinutes(weeklySeconds), style = MaterialTheme.typography.titleLarge)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Weekly target", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.dash_weekly_target), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                     Text(formatMinutes(weeklyGoal * 60L), style = MaterialTheme.typography.titleLarge)
                 }
             }
         }
 
-        DaymarkCard {
-            SectionHeader("Activity", supporting = "Past year")
+        RoozyarCard {
+            SectionHeader(stringResource(R.string.dash_activity), supporting = stringResource(R.string.dash_past_year))
             ActivityHeatmap(sessions = sessions, tasks = tasks)
         }
 
-        DaymarkCard {
-            SectionHeader("Today's plan", trailing = { TextButton(onClick = onOpenTimebox) { Text("Open planner") } })
+        RoozyarCard {
+            SectionHeader(stringResource(R.string.dash_todays_plan), trailing = { TextButton(onClick = onOpenTimebox) { Text(stringResource(R.string.dash_open_planner)) } })
             val priorities = listOf(todayPlan?.priorityOne.orEmpty(), todayPlan?.priorityTwo.orEmpty(), todayPlan?.priorityThree.orEmpty()).filter { it.isNotBlank() }
             if (priorities.isNotEmpty()) {
                 priorities.forEachIndexed { index, priority ->
@@ -196,8 +198,8 @@ fun DashboardScreen(
                 }
             }
             if (todayTasks.isEmpty()) {
-                if (priorities.isEmpty()) EmptyHint("Nothing planned yet. Give your day a shape.")
-                FilledTonalButton(onClick = onOpenTimebox) { Text(if (priorities.isEmpty()) "Plan today" else "Add tasks to priorities") }
+                if (priorities.isEmpty()) EmptyHint(stringResource(R.string.dash_nothing_planned))
+                FilledTonalButton(onClick = onOpenTimebox) { Text(if (priorities.isEmpty()) stringResource(R.string.dash_plan_today) else stringResource(R.string.dash_add_tasks_priorities)) }
             } else {
                 if (priorities.isNotEmpty()) Hairline()
                 todayTasks.sortedWith(compareBy<PlannedTaskEntity> { it.startMinute ?: 1500 }.thenByDescending { it.priority }).take(5).forEach { task ->
@@ -205,7 +207,7 @@ fun DashboardScreen(
                         Icon(if (task.completed) Icons.Default.CheckCircle else Icons.Default.ArrowForward, null, tint = if (task.completed) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         Column(Modifier.weight(1f)) {
                             Text(task.title, fontWeight = FontWeight.Medium)
-                            Text("${task.category} · ${task.durationMinutes} min", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.dash_category_duration, task.category, task.durationMinutes), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (task.startMinute != null) Text(formatTime(task.startMinute), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -213,11 +215,11 @@ fun DashboardScreen(
             }
         }
 
-        DaymarkCard(onClick = onOpenCalendar) {
+        RoozyarCard(onClick = onOpenCalendar) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Calendar", style = MaterialTheme.typography.titleMedium)
-                    Text("Plans, study sessions and Google events in one week view.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.dash_calendar), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.dash_calendar_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Icon(Icons.Default.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -233,31 +235,39 @@ fun DashboardScreen(
     if (showGoalEditor) {
         AlertDialog(
             onDismissRequest = { showGoalEditor = false },
-            title = { Text("Study goals") },
+            title = { Text(stringResource(R.string.dash_study_goals)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Daily goal: $dailyGoal minutes")
+                    Text(stringResource(R.string.dash_daily_goal, dailyGoal))
                     Slider(value = dailyGoal.toFloat(), onValueChange = { dailyGoal = it.toInt() }, valueRange = 15f..360f, steps = 22)
-                    Text("Weekly goal: $weeklyGoal minutes")
+                    Text(stringResource(R.string.dash_weekly_goal, weeklyGoal))
                     Slider(value = weeklyGoal.toFloat(), onValueChange = { weeklyGoal = it.toInt() }, valueRange = 120f..2400f, steps = 37)
-                    Text("When you meet your weekly target, Daymark suggests a small increase for the following week.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.dash_goal_increase_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     preferences.edit().putInt("daily_goal_minutes", dailyGoal).putInt("weekly_goal_minutes", weeklyGoal).apply()
                     showGoalEditor = false
-                }) { Text("Save goals") }
+                }) { Text(stringResource(R.string.dash_save_goals)) }
             },
-            dismissButton = { TextButton(onClick = { showGoalEditor = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showGoalEditor = false }) { Text(stringResource(R.string.dash_cancel)) } }
         )
     }
 
     EntryActionDialogs(entryActions, database, activeTimer, onStartTask)
 }
 
+/** The year grid scrolls and lays out left to right in both languages, so it keeps a fixed layout direction. */
 @Composable
 fun ActivityHeatmap(sessions: List<StudySessionEntity>, tasks: List<PlannedTaskEntity> = emptyList()) {
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+        ActivityHeatmapContent(sessions, tasks)
+    }
+}
+
+@Composable
+private fun ActivityHeatmapContent(sessions: List<StudySessionEntity>, tasks: List<PlannedTaskEntity>) {
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now()
     val startDate = today.minusWeeks(52).let { it.minusDays(it.saturdayBasedOffset().toLong()) }
@@ -368,22 +378,22 @@ fun ActivityHeatmap(sessions: List<StudySessionEntity>, tasks: List<PlannedTaskE
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            Text("Plan", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.dash_plan), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Box(Modifier.padding(start = 4.dp, end = 8.dp).size(10.dp).background(plannedCell, RoundedCornerShape(2.dp)))
-            Text("Less", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.dash_less), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(5.dp))
             (listOf(emptyCell) + ramp).forEach { color ->
                 Box(Modifier.padding(end = 3.dp).size(10.dp).background(color, RoundedCornerShape(2.dp)))
             }
             Spacer(Modifier.width(2.dp))
-            Text("More", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.dash_more), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            HeatmapStat("Current streak", "$currentStreak d")
-            HeatmapStat("Longest", "$longestStreak d")
-            HeatmapStat("Active days", activeDayCount.toString())
-            HeatmapStat("Avg / active day", formatMinutes(dailyAverage))
+            HeatmapStat(stringResource(R.string.dash_current_streak), stringResource(R.string.dash_days_short, currentStreak))
+            HeatmapStat(stringResource(R.string.dash_longest), stringResource(R.string.dash_days_short, longestStreak))
+            HeatmapStat(stringResource(R.string.dash_active_days), activeDayCount.toString())
+            HeatmapStat(stringResource(R.string.dash_avg_active_day), formatMinutes(dailyAverage))
         }
     }
 
@@ -395,12 +405,12 @@ fun ActivityHeatmap(sessions: List<StudySessionEntity>, tasks: List<PlannedTaskE
             title = { Text("${JalaliDate.from(date).format()} · ${date.format(DateTimeFormatter.ofPattern("d MMM yyyy"))}") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Study time: ${formatMinutes(seconds)}")
-                    if (plannedCount > 0) Text("Planned study blocks: $plannedCount")
-                    if (seconds == 0L && plannedCount == 0) Text("No study activity recorded on this day.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.dash_study_time, formatMinutes(seconds)))
+                    if (plannedCount > 0) Text(stringResource(R.string.dash_planned_blocks, plannedCount))
+                    if (seconds == 0L && plannedCount == 0) Text(stringResource(R.string.dash_no_activity), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            confirmButton = { TextButton(onClick = { selectedDay = null }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = { selectedDay = null }) { Text(stringResource(R.string.dash_close)) } }
         )
     }
 }
@@ -461,9 +471,9 @@ private fun CircularTimerClock(
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(formatClock(elapsedSeconds), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 1)
-            Text("ELAPSED", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .7f), fontSize = 9.sp)
+            Text(stringResource(R.string.dash_elapsed), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .7f), fontSize = 9.sp)
             Text(
-                if (over) "+${formatClock(elapsedSeconds - targetSeconds)} over" else "${formatClock(remaining)} left",
+                if (over) stringResource(R.string.dash_over, formatClock(elapsedSeconds - targetSeconds)) else stringResource(R.string.dash_left, formatClock(remaining)),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -485,29 +495,29 @@ fun NewStudySessionDialog(subjects: List<SubjectEntity>, onDismiss: () -> Unit, 
     var tags by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New study session") },
+        title = { Text(stringResource(R.string.dash_new_study_session)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(subject, { subject = it; chosenColor = null }, label = { Text("Subject") }, singleLine = true)
-                Text("Block color", style = MaterialTheme.typography.labelMedium)
+                OutlinedTextField(subject, { subject = it; chosenColor = null }, label = { Text(stringResource(R.string.dash_subject)) }, singleLine = true)
+                Text(stringResource(R.string.dash_block_color), style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FilterChip(selected = chosenColor == null, onClick = { chosenColor = null }, label = { Text("Auto") })
+                    FilterChip(selected = chosenColor == null, onClick = { chosenColor = null }, label = { Text(stringResource(R.string.dash_auto)) })
                     palette.forEach { color ->
                         FilterChip(selected = chosenColor == color, onClick = { chosenColor = color }, label = {
                             Box(Modifier.size(14.dp).background(parseHexColor(color), CircleShape))
                         })
                     }
                 }
-                OutlinedTextField(task, { task = it }, label = { Text("What are you studying?") }, singleLine = true)
-                OutlinedTextField(course, { course = it }, label = { Text("Course (optional)") }, singleLine = true)
-                OutlinedTextField(chapter, { chapter = it }, label = { Text("Chapter (optional)") }, singleLine = true)
-                OutlinedTextField(project, { project = it }, label = { Text("Project (optional)") }, singleLine = true)
-                OutlinedTextField(notes, { notes = it }, label = { Text("Notes (optional)") }, minLines = 2)
-                OutlinedTextField(tags, { tags = it }, label = { Text("Tags (comma separated)") }, singleLine = true)
+                OutlinedTextField(task, { task = it }, label = { Text(stringResource(R.string.dash_what_studying)) }, singleLine = true)
+                OutlinedTextField(course, { course = it }, label = { Text(stringResource(R.string.dash_course_optional)) }, singleLine = true)
+                OutlinedTextField(chapter, { chapter = it }, label = { Text(stringResource(R.string.dash_chapter_optional)) }, singleLine = true)
+                OutlinedTextField(project, { project = it }, label = { Text(stringResource(R.string.dash_project_optional)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(R.string.dash_notes_optional)) }, minLines = 2)
+                OutlinedTextField(tags, { tags = it }, label = { Text(stringResource(R.string.dash_tags_hint)) }, singleLine = true)
             }
         },
-        confirmButton = { Button(onClick = { val name = subject.ifBlank { "General" }; onStart(name, chosenColor ?: (subjects.firstOrNull { it.name.equals(name, true) }?.colorHex ?: suggestedSubjectColor(name)), task, notes, tags, course, chapter, project) }) { Text("Start timer") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        confirmButton = { Button(onClick = { val name = subject.ifBlank { "General" }; onStart(name, chosenColor ?: (subjects.firstOrNull { it.name.equals(name, true) }?.colorHex ?: suggestedSubjectColor(name)), task, notes, tags, course, chapter, project) }) { Text(stringResource(R.string.dash_start_timer)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dash_cancel)) } }
     )
 }
 
@@ -524,10 +534,11 @@ fun formatMinutes(seconds: Long): String {
     return if (hours > 0) "${hours}h ${minutes % 60}m" else "${minutes}m"
 }
 fun formatTime(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
+@Composable
 private fun greeting(): String = when (java.time.LocalTime.now().hour) {
-    in 5..11 -> "Good morning"
-    in 12..16 -> "Good afternoon"
-    else -> "Good evening"
+    in 5..11 -> stringResource(R.string.dash_good_morning)
+    in 12..16 -> stringResource(R.string.dash_good_afternoon)
+    else -> stringResource(R.string.dash_good_evening)
 }
 private fun LocalDate.saturdayBasedOffset(): Int = (dayOfWeek.value + 1) % 7
 

@@ -15,7 +15,7 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.sepehr.timebox.DaymarkApplication
+import com.sepehr.timebox.RoozyarApplication
 import com.sepehr.timebox.MainActivity
 import com.sepehr.timebox.R
 import com.sepehr.timebox.data.StudySessionEntity
@@ -59,19 +59,19 @@ object TimerState {
 }
 
 object TimerNotifications {
-    const val CHANNEL_TIMER = "daymark_timer"
-    const val CHANNEL_ALERTS = "daymark_alerts"
+    const val CHANNEL_TIMER = "roozyar_timer"
+    const val CHANNEL_ALERTS = "roozyar_alerts"
     const val NOTIFICATION_ID = 4102
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(NotificationManager::class.java)
-            val timer = NotificationChannel(CHANNEL_TIMER, "Active timer", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shows the running focus or break timer"
+            val timer = NotificationChannel(CHANNEL_TIMER, context.getString(R.string.core_channel_timer_name), NotificationManager.IMPORTANCE_LOW).apply {
+                description = context.getString(R.string.core_channel_timer_desc)
                 setShowBadge(false)
             }
-            val alerts = NotificationChannel(CHANNEL_ALERTS, "Timer finished", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Sound and vibration when a focus or break target is reached"
+            val alerts = NotificationChannel(CHANNEL_ALERTS, context.getString(R.string.core_channel_alerts_name), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = context.getString(R.string.core_channel_alerts_desc)
                 enableVibration(true)
                 setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI, null)
             }
@@ -82,6 +82,10 @@ object TimerNotifications {
 }
 
 class TimerService : Service() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.sepehr.timebox.AppLanguage.wrap(newBase))
+    }
+
     private val handler = Handler(Looper.getMainLooper())
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var targetWakeLock: PowerManager.WakeLock? = null
@@ -92,7 +96,7 @@ class TimerService : Service() {
         val remainingSeconds = (targetSeconds - elapsedSeconds).coerceAtLeast(0L)
         if (remainingSeconds == 0L) return
         val powerManager = getSystemService(PowerManager::class.java)
-        targetWakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Daymark:PomodoroTarget").apply {
+        targetWakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Roozyar:PomodoroTarget").apply {
             setReferenceCounted(false)
             acquire(remainingSeconds * 1000L + 10_000L)
         }
@@ -227,7 +231,7 @@ class TimerService : Service() {
         if (session != null) {
             // Keep the service alive until Room confirms that the completed session was written.
             serviceScope.launch {
-                runCatching { (application as DaymarkApplication).database.studySessionDao().insert(session) }
+                runCatching { (application as RoozyarApplication).database.studySessionDao().insert(session) }
                 withContext(Dispatchers.Main) { finishServiceCleanup() }
             }
         } else {
@@ -266,17 +270,25 @@ class TimerService : Service() {
         val finishIntent = Intent(this, TimerService::class.java).setAction(ACTION_FINISH)
         val finishPendingIntent = PendingIntent.getService(this, 1, finishIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val overtime = elapsed >= target
-        val title = if (mode == "BREAK") "Break" else "Focus session"
-        val subtitle = if (overtime) "Overtime · ${formatDuration(elapsed - target)} extra" else "${formatDuration(target - elapsed)} remaining"
+        val title = if (overtime) {
+            getString(if (mode == "BREAK") R.string.core_notif_break_finished_short else R.string.core_notif_focus_finished_short)
+        } else {
+            getString(if (mode == "BREAK") R.string.core_notif_break else R.string.core_notif_focus_session)
+        }
+        val subtitle = if (overtime) {
+            getString(R.string.core_notif_overtime, formatDuration(elapsed - target))
+        } else {
+            getString(R.string.core_notif_remaining, formatDuration(target - elapsed))
+        }
         return NotificationCompat.Builder(this, if (alertChannel) TimerNotifications.CHANNEL_ALERTS else TimerNotifications.CHANNEL_TIMER)
             .setSmallIcon(R.drawable.ic_timer_notification)
-            .setContentTitle(if (overtime) "$title finished" else title)
+            .setContentTitle(title)
             .setContentText(subtitle)
             .setContentIntent(contentPendingIntent)
             .setOnlyAlertOnce(!alertChannel)
             .setOngoing(!overtime)
             .setAutoCancel(false)
-            .addAction(0, "Finish", finishPendingIntent)
+            .addAction(0, getString(R.string.core_notif_action_finish), finishPendingIntent)
             .setCategory(NotificationCompat.CATEGORY_WORKOUT)
             .build()
     }
@@ -285,11 +297,11 @@ class TimerService : Service() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) return
-        val title = if (mode == "BREAK") "Break finished" else "Focus target reached"
+        val title = getString(if (mode == "BREAK") R.string.core_notif_break_finished else R.string.core_notif_focus_target_reached)
         val notification = NotificationCompat.Builder(this, TimerNotifications.CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_timer_notification)
             .setContentTitle(title)
-            .setContentText("The timer is still running. Finish when you're ready.")
+            .setContentText(getString(R.string.core_notif_still_running))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setVibrate(longArrayOf(0, 350, 180, 350))

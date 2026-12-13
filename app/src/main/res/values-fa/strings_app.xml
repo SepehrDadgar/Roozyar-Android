@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_tab_home">خانه</string>
+    <string name="main_tab_calendar">تقویم</string>
+    <string name="main_tab_timebox">تایم‌باکس</string>
+    <string name="main_tab_insights">آمار</string>
+    <string name="main_tab_settings">تنظیمات</string>
+    <string name="main_toast_synced">%1$d رویداد تقویم همگام شد</string>
+    <string name="main_toast_sync_failed">همگام‌سازی تقویم ناموفق بود: %1$s</string>
+    <string name="main_toast_cal_denied">دسترسی به تقویم داده نشد. می‌توانی آن را در تنظیمات برنامه روی گوشی اجازه بدهی.</string>
+
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_subtitle">برنامه‌ات، ریتم خودت.</string>
+    <string name="settings_language_title">زبان</string>
+    <string name="settings_language_desc">فارسی زبان پیش‌فرض است. با تغییر زبان، صفحه دوباره بارگذاری می‌شود.</string>
+    <string name="settings_language_fa">فارسی</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_cal_title">تقویم‌های گوشی</string>
+    <string name="settings_cal_connected">نمایش رویدادهای تقویم‌های این گوشی</string>
+    <string name="settings_cal_not_connected">متصل نیست</string>
+    <string name="settings_cal_explain">روزیار می‌تواند رویدادهای تقویم‌هایی را که از قبل روی گوشی‌ات هست (گوگل، اوت‌لوک، سامسونگ و…) کنار برنامه‌هایت نشان دهد. آن‌ها را مستقیم از اندروید می‌خواند، چیزی به جایی فرستاده نمی‌شود و روزیار هرگز آن‌ها را تغییر نمی‌دهد.</string>
+    <string name="settings_cal_allow">اجازه دسترسی به تقویم</string>
+    <string name="settings_cal_open_settings">باز کردن تنظیمات برنامه</string>
+    <string name="settings_cal_sync">همگام‌سازی اکنون</string>
+    <string name="settings_cal_show">نمایش تقویم‌ها</string>
+    <string name="settings_cal_none">هنوز تقویمی پیدا نشد. برای آوردن تقویم گوگل، حساب گوگل‌ات را در تنظیمات اندروید ← حساب‌ها اضافه کن و بعد «همگام‌سازی اکنون» را بزن.</string>
+    <string name="settings_cal_footer">تقویم‌هایی که در برنامه تقویم گوشی خاموش باشند اینجا نمایش داده نمی‌شوند. رویدادها هر بار که روزیار را باز می‌کنی به‌روز می‌شوند.</string>
+    <string name="settings_timer_title">زمان‌سنج پومودورو</string>
+    <string name="settings_timer_desc">زمان‌سنج بعد از رسیدن به هدف هم ادامه می‌دهد تا خودت آن را تمام کنی. اعلان‌ها صدا و لرزش دارند.</string>
+    <string name="settings_focus_min">تمرکز (دقیقه)</string>
+    <string name="settings_short_break">استراحت کوتاه</string>
+    <string name="settings_long_break">استراحت بلند</string>
+    <string name="settings_long_break_after">استراحت بلند بعد از</string>
+    <string name="settings_timer_save">ذخیره تنظیمات زمان‌سنج</string>
+    <string name="settings_timer_saved">تنظیمات زمان‌سنج ذخیره شد</string>
+    <string name="settings_appearance_title">ظاهر</string>
+    <string name="settings_appearance_desc">روزیار پالت رنگی آرام خودش را دارد تا همه‌جا یکسان دیده شود. اگر این گزینه را روشن کنی، به‌جای آن رنگ‌ها از تصویر زمینه گوشی گرفته می‌شوند (اندروید ۱۲ به بالا).</string>
+    <string name="settings_match_system">هماهنگ با رنگ‌های سیستم</string>
+    <string name="settings_backup_title">پشتیبان‌گیری و بازیابی</string>
+    <string name="settings_backup_desc">داده‌های برنامه‌ریزی‌ات روی همین دستگاه ذخیره می‌شود. مرتب پشتیبان بگیر، به‌خصوص پیش از تعویض گوشی یا نصب دوباره.</string>
+    <string name="settings_export">خروجی گرفتن</string>
+    <string name="settings_import">ورود از JSON</string>
+    <string name="settings_import_note">می‌توانی خروجی JSON برنامه قدیمی تایم‌باکس (نسخه مرورگر) را هم وارد کنی. ورود اطلاعات، داده‌های برنامه‌ریزی روی گوشی را جایگزین می‌کند اما تنظیمات تقویم گوگل را دست نمی‌زند.</string>
+    <string name="settings_backup_exported">پشتیبان ذخیره شد</string>
+    <string name="settings_export_failed">خروجی گرفتن ناموفق بود: %1$s</string>
+    <string name="settings_import_done">%1$d مورد وارد شد</string>
+    <string name="settings_import_failed">ورود اطلاعات ناموفق بود: %1$s</string>
+    <string name="settings_about_title">درباره روزیار</string>
+    <string name="settings_about_version">نسخه %1$s · تقویم شمسی · شروع هفته از شنبه</string>
+    <string name="settings_about_offline">آفلاین‌محور. برای داده‌های برنامه‌ریزی روی گوشی، حساب کاربری یا سرور لازم نیست.</string>
+    <string name="settings_import_confirm_title">داده‌های برنامه‌ریزی جایگزین شود؟</string>
+    <string name="settings_import_confirm_text">پشتیبان روزیار، کارها، برنامه‌ها، درس‌ها، جلسه‌های مطالعه، هدف‌ها و تنظیمات زمان‌سنج روی گوشی را جایگزین می‌کند. خروجی قدیمی تایم‌باکس فقط کارهای برنامه‌ریزی و اولویت‌های روزانه را جایگزین می‌کند و سابقه مطالعه و درس‌ها را نگه می‌دارد. اگر به داده‌های فعلی نیاز داری، اول یک پشتیبان بگیر.</string>
+    <string name="settings_import_replace">جایگزینی و ورود</string>
+    <string name="settings_cancel">لغو</string>
+</resources>

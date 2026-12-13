@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="main_tab_home">Home</string>
+    <string name="main_tab_calendar">Calendar</string>
+    <string name="main_tab_timebox">Time Box</string>
+    <string name="main_tab_insights">Insights</string>
+    <string name="main_tab_settings">Settings</string>
+    <string name="main_toast_synced">Synced %1$d calendar events</string>
+    <string name="main_toast_sync_failed">Calendar sync failed: %1$s</string>
+    <string name="main_toast_cal_denied">Calendar access was not granted. You can allow it in the phone\'s app settings.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Your app, your rhythm.</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_desc">Persian is the default. The screen reloads when you change it.</string>
+    <string name="settings_language_fa">فارسی</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_cal_title">Phone calendars</string>
+    <string name="settings_cal_connected">Showing events from the calendars on this phone</string>
+    <string name="settings_cal_not_connected">Not connected</string>
+    <string name="settings_cal_explain">Roozyar can show events from the calendars already on your phone (Google, Outlook, Samsung and more) next to your plans. It reads them straight from Android, nothing is sent anywhere, and Roozyar never changes them.</string>
+    <string name="settings_cal_allow">Allow calendar access</string>
+    <string name="settings_cal_open_settings">Open app settings</string>
+    <string name="settings_cal_sync">Sync now</string>
+    <string name="settings_cal_show">Show calendars</string>
+    <string name="settings_cal_none">No calendars found yet. To bring in your Google calendar, add your Google account in Android Settings > Accounts, then tap Sync now.</string>
+    <string name="settings_cal_footer">Calendars switched off in your phone\'s Calendar app don\'t appear here. Events refresh each time you open Roozyar.</string>
+    <string name="settings_timer_title">Pomodoro timer</string>
+    <string name="settings_timer_desc">The timer keeps running after the target until you finish it. Notifications include sound and vibration.</string>
+    <string name="settings_focus_min">Focus min</string>
+    <string name="settings_short_break">Short break</string>
+    <string name="settings_long_break">Long break</string>
+    <string name="settings_long_break_after">Long break after</string>
+    <string name="settings_timer_save">Save timer settings</string>
+    <string name="settings_timer_saved">Timer settings saved</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_appearance_desc">Roozyar uses its own calm palette so it looks the same everywhere. Turn this on to follow your phone\'s wallpaper colors instead (Android 12+).</string>
+    <string name="settings_match_system">Match system colors</string>
+    <string name="settings_backup_title">Backup and restore</string>
+    <string name="settings_backup_desc">Your planner data lives on this device. Export backups regularly, especially before changing phones or reinstalling.</string>
+    <string name="settings_export">Export</string>
+    <string name="settings_import">Import JSON</string>
+    <string name="settings_import_note">You can also import a JSON export from your old browser-based Time Box planner. Import replaces local planner data but leaves Google Calendar settings alone.</string>
+    <string name="settings_backup_exported">Backup exported</string>
+    <string name="settings_export_failed">Export failed: %1$s</string>
+    <string name="settings_import_done">Imported %1$d records</string>
+    <string name="settings_import_failed">Import failed: %1$s</string>
+    <string name="settings_about_title">About Roozyar</string>
+    <string name="settings_about_version">Version %1$s · Persian calendar · Saturday week start</string>
+    <string name="settings_about_offline">Offline-first. No account or server required for your local planner data.</string>
+    <string name="settings_import_confirm_title">Replace local planner data?</string>
+    <string name="settings_import_confirm_text">A Roozyar backup replaces your local tasks, plans, subjects, study sessions, goals, and timer settings. A legacy Time Box export replaces planning tasks and daily priorities but preserves your study history and subjects. Export a backup first if you need the current planner data.</string>
+    <string name="settings_import_replace">Replace and import</string>
+    <string name="settings_cancel">Cancel</string>
+</resources>

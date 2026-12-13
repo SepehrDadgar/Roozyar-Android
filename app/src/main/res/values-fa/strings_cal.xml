@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cal_view_month">ماه</string>
+    <string name="cal_view_week">هفته</string>
+    <string name="cal_view_3days">۳ روزه</string>
+    <string name="cal_view_day">روز</string>
+    <string name="cal_view_schedule">برنامه</string>
+    <string name="cal_study_subtitle">مطالعه · %1$s</string>
+    <string name="cal_planned_subtitle">%1$s · برنامه‌ریزی‌شده · %2$d دقیقه</string>
+    <string name="cal_phone_calendar">تقویم گوشی</string>
+    <string name="cal_today">امروز</string>
+    <string name="cal_previous">قبلی</string>
+    <string name="cal_next">بعدی</string>
+    <string name="cal_open_day_grid">باز کردن نمای ساعتی روز</string>
+    <string name="cal_nothing_ahead">چیزی در پیش رو برنامه‌ریزی نشده است.</string>
+    <string name="cal_no_events_title">رویداد یا بلوک زمانی نیست</string>
+    <string name="cal_no_events_body">کارهای برنامه‌ریزی‌شده و جلسه‌های مطالعه انجام‌شده اینجا نمایش داده می‌شوند.</string>
+    <string name="cal_all_day">تمام روز</string>
+    <string name="cal_delete_session_title">جلسه حذف شود؟</string>
+    <string name="cal_delete_session_body">این کار جلسه ثبت‌شده را از تاریخچه روی دستگاهت حذف می‌کند.</string>
+    <string name="cal_delete">حذف</string>
+    <string name="cal_cancel">لغو</string>
+    <string name="cal_edit">ویرایش</string>
+    <string name="cal_close">بستن</string>
+    <string name="cal_readonly_note">رویدادهای تقویم گوشی در روزیار فقط‌خواندنی هستند. برای تغییر یا حذف آن‌ها از برنامه تقویم استفاده کن.</string>
+    <string name="cal_open_in_calendar_app">باز کردن در برنامه تقویم</string>
+    <string name="cal_no_calendar_app">برنامه تقویمی روی این گوشی پیدا نشد</string>
+</resources>

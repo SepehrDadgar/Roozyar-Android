@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cal_view_month">Month</string>
+    <string name="cal_view_week">Week</string>
+    <string name="cal_view_3days">3 days</string>
+    <string name="cal_view_day">Day</string>
+    <string name="cal_view_schedule">Schedule</string>
+    <string name="cal_study_subtitle">Study · %1$s</string>
+    <string name="cal_planned_subtitle">%1$s · Planned · %2$d min</string>
+    <string name="cal_phone_calendar">Phone calendar</string>
+    <string name="cal_today">Today</string>
+    <string name="cal_previous">Previous</string>
+    <string name="cal_next">Next</string>
+    <string name="cal_open_day_grid">Open day grid</string>
+    <string name="cal_nothing_ahead">Nothing scheduled ahead.</string>
+    <string name="cal_no_events_title">No events or time blocks</string>
+    <string name="cal_no_events_body">Your planned tasks and completed study sessions will appear here.</string>
+    <string name="cal_all_day">All day</string>
+    <string name="cal_delete_session_title">Delete session?</string>
+    <string name="cal_delete_session_body">This removes the recorded session from your local history.</string>
+    <string name="cal_delete">Delete</string>
+    <string name="cal_cancel">Cancel</string>
+    <string name="cal_edit">Edit</string>
+    <string name="cal_close">Close</string>
+    <string name="cal_readonly_note">Calendar events from your phone are read-only in Roozyar. Change or delete them in your Calendar app.</string>
+    <string name="cal_open_in_calendar_app">Open in Calendar app</string>
+    <string name="cal_no_calendar_app">No Calendar app found on this phone</string>
+</resources>
