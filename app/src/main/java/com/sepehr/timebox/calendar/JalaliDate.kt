@@ -56,8 +56,8 @@ data class JalaliDate(val year: Int, val month: Int, val day: Int) {
         return calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
     }
 
-    fun monthTitle(): String = "${monthName(month)}\u200E $year"
-    fun format(): String = "$day ${monthName(month)}\u200E $year"
+    fun monthTitle(): String = "${monthName(month)}${ltrMark()} $year"
+    fun format(): String = "$day ${monthName(month)}${ltrMark()} $year"
 
     fun plusMonths(amount: Int): JalaliDate {
         val total = year.toLong() * 12L + (month - 1) + amount
@@ -75,3 +75,6 @@ fun Long.toLocalDateFromEpochDay(): LocalDate = LocalDate.ofEpochDay(this)
 
 /** Index 0 is Saturday, matching the Persian calendar week. */
 fun LocalDate.saturdayBasedDayIndex(): Int = (dayOfWeek.value + 1) % 7
+
+/** In left-to-right layouts this keeps "23 آذر 1405" in reading order. Right-to-left layouts already do, and the mark would swallow the space. */
+private fun ltrMark(): String = if (java.util.Locale.getDefault().language == "fa") "" else "\u200E"

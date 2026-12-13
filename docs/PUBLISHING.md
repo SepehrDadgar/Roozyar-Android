@@ -4,7 +4,7 @@ F-Droid builds the app from your public source and signs it with its own key, so
 
 ## 1. Before you submit to F-Droid
 
-1. **Add a license.** F-Droid only lists open-source apps. Create a `LICENSE` file in the repo root and put its SPDX id (for example `GPL-3.0-or-later`) in `fdroid/com.sepehrdadgar.roozyar.yml` next to `License:`.
+1. **Add a license.** F-Droid only lists open-source apps. Create a `LICENSE` file in the repo root and put its SPDX id in `fdroid/com.sepehrdadgar.roozyar.yml` next to `License:`. For GitHub's plain GPL-3.0 template that is `GPL-3.0-only`.
 2. **Rename the GitHub repository** from `Daymark-Android` to `Roozyar-Android` (GitHub: repository **Settings > General > Repository name > Rename**). GitHub redirects the old address, but update your local clone with `git remote set-url origin https://github.com/SepehrDadgar/Roozyar-Android.git`. The URLs in `fdroid/com.sepehrdadgar.roozyar.yml`, `PRIVACY.md` and `README.md` already use the new name.
 3. **Retake the screenshots** after the next build. The ones in `fastlane/metadata/android/*/images/phoneScreenshots/` were taken before the RTL arrow and duration fixes. Keep file names `1.jpg`, `2.jpg`, and so on, in the order you want them shown.
 4. **Test on a phone** in both languages: switch language in Settings, check every tab in right-to-left, run the timer, and try the calendar permission.
