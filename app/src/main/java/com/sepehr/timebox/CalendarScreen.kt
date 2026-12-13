@@ -1,5 +1,7 @@
 package com.sepehr.timebox
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -142,8 +144,8 @@ fun CalendarScreen(
             subtitle = "${selectedDate.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())} ${selectedDate.year}",
             trailing = {
                 TextButton(onClick = { onDateSelected(LocalDate.now()) }) { Text(stringResource(R.string.cal_today)) }
-                IconButton(onClick = { shift(-1) }) { Icon(Icons.Default.ChevronLeft, stringResource(R.string.cal_previous)) }
-                IconButton(onClick = { shift(1) }) { Icon(Icons.Default.ChevronRight, stringResource(R.string.cal_next)) }
+                IconButton(onClick = { shift(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.cal_previous)) }
+                IconButton(onClick = { shift(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.cal_next)) }
             }
         )
         SegmentedTabs(

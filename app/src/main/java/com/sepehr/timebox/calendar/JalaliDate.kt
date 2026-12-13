@@ -56,8 +56,8 @@ data class JalaliDate(val year: Int, val month: Int, val day: Int) {
         return calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
     }
 
-    fun monthTitle(): String = "${monthName(month)} $year"
-    fun format(): String = "$day ${monthName(month)} $year"
+    fun monthTitle(): String = "${monthName(month)}\u200E $year"
+    fun format(): String = "$day ${monthName(month)}\u200E $year"
 
     fun plusMonths(amount: Int): JalaliDate {
         val total = year.toLong() * 12L + (month - 1) + amount

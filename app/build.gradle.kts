@@ -12,7 +12,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.sepehr.roozyar"
+        applicationId = "com.sepehrdadgar.roozyar"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

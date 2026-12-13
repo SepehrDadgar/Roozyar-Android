@@ -1,5 +1,6 @@
 package com.sepehr.timebox
 
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
@@ -204,7 +205,7 @@ fun DashboardScreen(
                 if (priorities.isNotEmpty()) Hairline()
                 todayTasks.sortedWith(compareBy<PlannedTaskEntity> { it.startMinute ?: 1500 }.thenByDescending { it.priority }).take(5).forEach { task ->
                     Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { entryActions.open(task) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Icon(if (task.completed) Icons.Default.CheckCircle else Icons.Default.ArrowForward, null, tint = if (task.completed) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        Icon(if (task.completed) Icons.Default.CheckCircle else Icons.AutoMirrored.Filled.ArrowForward, null, tint = if (task.completed) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         Column(Modifier.weight(1f)) {
                             Text(task.title, fontWeight = FontWeight.Medium)
                             Text(stringResource(R.string.dash_category_duration, task.category, task.durationMinutes), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -221,7 +222,7 @@ fun DashboardScreen(
                     Text(stringResource(R.string.dash_calendar), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.dash_calendar_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Icon(Icons.Default.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -531,7 +532,16 @@ fun formatClock(seconds: Long): String {
 fun formatMinutes(seconds: Long): String {
     val minutes = seconds / 60
     val hours = minutes / 60
-    return if (hours > 0) "${hours}h ${minutes % 60}m" else "${minutes}m"
+    val rest = minutes % 60
+    // No Context here, so the unit words follow the language AppLanguage set as the default locale.
+    if (java.util.Locale.getDefault().language == "fa") {
+        return when {
+            hours > 0 && rest > 0 -> "$hours ساعت و $rest دقیقه"
+            hours > 0 -> "$hours ساعت"
+            else -> "$minutes دقیقه"
+        }
+    }
+    return if (hours > 0) "${hours}h ${rest}m" else "${minutes}m"
 }
 fun formatTime(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
 @Composable

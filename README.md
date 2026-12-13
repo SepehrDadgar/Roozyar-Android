@@ -16,7 +16,7 @@ A native, offline-first Android planner combining a Jalali calendar, time boxing
 - **Phone calendars:** read-only events from the calendars already on your phone, with per-calendar visibility toggles. Cached locally and refreshed whenever you open the app.
 - **Design system:** one Roozyar palette (indigo for actions, teal for progress, slate for quiet controls) in light and dark, following Android's light/dark setting. Optional "Match system colors" switch in Settings uses Material You wallpaper colors on Android 12+. All screens share the components in `RoozyarUi.kt` and the tokens in `RoozyarTheme.kt` — see the comment at the top of `RoozyarTheme.kt` for the rules.
 
-The project has not yet been compiled or run on a physical Android device in the environment it was written in; check the first build and test on a phone before publishing. Publishing steps for Google Play, Cafe Bazaar and F-Droid are in [docs/PUBLISHING.md](docs/PUBLISHING.md). The privacy policy is in [PRIVACY.md](PRIVACY.md).
+The project has not yet been compiled or run on a physical Android device in the environment it was written in; check the first build and test on a phone before publishing. Publishing steps for F-Droid and Cafe Bazaar are in [docs/PUBLISHING.md](docs/PUBLISHING.md). The privacy policy is in [PRIVACY.md](PRIVACY.md).
 
 ## Build
 

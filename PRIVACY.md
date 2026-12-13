@@ -12,7 +12,7 @@ Roozyar does not collect, send or share any personal data.
 - **Notifications.** Used only for the focus and break timer.
 - **No accounts, no ads, no analytics, no trackers.**
 
-Uninstalling the app deletes its data from your phone. Contact: <YOUR EMAIL>
+Uninstalling the app deletes its data from your phone. Questions: https://github.com/SepehrDadgar/Roozyar-Android/issues
 
 ## فارسی
 
@@ -24,4 +24,4 @@ Uninstalling the app deletes its data from your phone. Contact: <YOUR EMAIL>
 - **اعلان‌ها.** فقط برای زمان‌سنج تمرکز و استراحت.
 - **بدون حساب کاربری، تبلیغ، تحلیل آماری و ردیاب.**
 
-با حذف برنامه، داده‌هایش هم از گوشی پاک می‌شود. تماس: <YOUR EMAIL>
+با حذف برنامه، داده‌هایش هم از گوشی پاک می‌شود. سؤال؟ https://github.com/SepehrDadgar/Roozyar-Android/issues

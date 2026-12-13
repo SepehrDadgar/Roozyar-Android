@@ -1,5 +1,7 @@
 package com.sepehr.timebox
 
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -100,8 +102,8 @@ fun TimeboxScreen(
             title = stringResource(R.string.box_tb_title),
             subtitle = JalaliDate.from(selectedDate).format(),
             trailing = {
-                IconButton(onClick = { onDateSelected(selectedDate.minusDays(1)) }) { Icon(Icons.Default.ArrowBack, stringResource(R.string.box_tb_prev_day)) }
-                IconButton(onClick = { onDateSelected(selectedDate.plusDays(1)) }) { Icon(Icons.Default.ArrowForward, stringResource(R.string.box_tb_next_day)) }
+                IconButton(onClick = { onDateSelected(selectedDate.minusDays(1)) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.box_tb_prev_day)) }
+                IconButton(onClick = { onDateSelected(selectedDate.plusDays(1)) }) { Icon(Icons.AutoMirrored.Filled.ArrowForward, stringResource(R.string.box_tb_next_day)) }
             }
         )
         Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
