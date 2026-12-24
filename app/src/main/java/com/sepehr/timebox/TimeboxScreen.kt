@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -150,6 +151,8 @@ fun TimeboxScreen(
             }
         }
 
+        RoutinesCard(database)
+
         RoozyarCard(contentPadding = PaddingValues(0.dp), verticalSpacing = 0.dp) {
             Column(Modifier.padding(start = Space.card, end = Space.card, top = Space.card, bottom = Space.tight), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 SectionHeader(stringResource(R.string.box_tb_day_timeline))
@@ -262,7 +265,13 @@ private fun TaskCard(
                 textDecoration = if (task.completed) TextDecoration.LineThrough else null,
                 color = if (task.completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
             )
-            Text(if (task.priority > 0) stringResource(R.string.box_tb_task_meta_p, categoryLabel, task.durationMinutes, task.priority) else stringResource(R.string.box_tb_task_meta, categoryLabel, task.durationMinutes), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (task.routineId != null) {
+                    Icon(Icons.Default.Repeat, stringResource(R.string.routine_repeat_desc), Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(4.dp))
+                }
+                Text(if (task.priority > 0) stringResource(R.string.box_tb_task_meta_p, categoryLabel, task.durationMinutes, task.priority) else stringResource(R.string.box_tb_task_meta, categoryLabel, task.durationMinutes), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         if (canStartFocus) {
             IconButton(onClick = onStart, enabled = !activeTimer, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.PlayArrow, stringResource(R.string.box_tb_start_focus_desc), tint = if (activeTimer) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .4f) else MaterialTheme.colorScheme.primary) }
@@ -379,7 +388,8 @@ internal fun TaskEditorDialog(
                     completed = initial?.completed ?: false,
                     brainDump = false,
                     trackAsStudy = trackAsStudy,
-                    createdAt = initial?.createdAt ?: System.currentTimeMillis()
+                    createdAt = initial?.createdAt ?: System.currentTimeMillis(),
+                    routineId = initial?.routineId
                 )
                 if (entity.title.isNotBlank()) onSave(entity)
             }, enabled = title.isNotBlank()) { Text(stringResource(R.string.box_tb_save_task)) }
@@ -388,7 +398,7 @@ internal fun TaskEditorDialog(
     )
 }
 
-private fun boxTbLabel(context: Context, name: String): String = when (name.lowercase()) {
+internal fun boxTbLabel(context: Context, name: String): String = when (name.lowercase()) {
     "general" -> context.getString(R.string.box_cat_general)
     "study" -> context.getString(R.string.box_cat_study)
     "university" -> context.getString(R.string.box_cat_university)
@@ -402,7 +412,7 @@ private fun boxTbLabel(context: Context, name: String): String = when (name.lowe
     else -> name
 }
 
-private fun parseTimeInput(value: String): Int? = runCatching {
+internal fun parseTimeInput(value: String): Int? = runCatching {
     val parts = value.split(":")
     val hour = parts[0].toInt()
     val minute = parts[1].toInt()

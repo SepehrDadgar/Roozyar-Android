@@ -7,6 +7,8 @@ import com.sepehr.timebox.R
 import com.sepehr.timebox.data.AppDatabase
 import com.sepehr.timebox.data.DailyPlanEntity
 import com.sepehr.timebox.data.PlannedTaskEntity
+import com.sepehr.timebox.data.RoutineEntity
+import com.sepehr.timebox.data.Routines
 import com.sepehr.timebox.data.StudySessionEntity
 import com.sepehr.timebox.data.SubjectEntity
 import kotlinx.coroutines.Dispatchers
@@ -22,10 +24,11 @@ object BackupManager {
         val sessions = database.studySessionDao().observeAll().first()
         val tasks = database.plannedTaskDao().observeAll().first()
         val plans = database.dailyPlanDao().all()
+        val routines = database.routineDao().allNow()
 
         val root = JSONObject().apply {
             put("app", "Roozyar")
-            put("schemaVersion", 1)
+            put("schemaVersion", 2)
             put("exportedAt", System.currentTimeMillis())
             put("subjects", JSONArray().apply {
                 subjects.forEach { s -> put(JSONObject().put("name", s.name).put("colorHex", s.colorHex)) }
@@ -45,7 +48,19 @@ object BackupManager {
                     .put("dateEpochDay", t.dateEpochDay).put("startMinute", t.startMinute ?: JSONObject.NULL)
                     .put("durationMinutes", t.durationMinutes).put("priority", t.priority)
                     .put("completed", t.completed).put("brainDump", t.brainDump)
-                    .put("trackAsStudy", t.trackAsStudy).put("createdAt", t.createdAt)) }
+                    .put("trackAsStudy", t.trackAsStudy).put("createdAt", t.createdAt)
+                    .put("routineId", t.routineId ?: JSONObject.NULL)) }
+            })
+            put("routines", JSONArray().apply {
+                routines.forEach { r -> put(JSONObject()
+                    .put("id", r.id).put("title", r.title).put("category", r.category)
+                    .put("startMinute", r.startMinute ?: JSONObject.NULL)
+                    .put("durationMinutes", r.durationMinutes).put("weekdayMask", r.weekdayMask)
+                    .put("repeatType", r.repeatType).put("intervalDays", r.intervalDays).put("monthDay", r.monthDay)
+                    .put("trackAsStudy", r.trackAsStudy).put("active", r.active)
+                    .put("startEpochDay", r.startEpochDay)
+                    .put("generatedThroughEpochDay", r.generatedThroughEpochDay)
+                    .put("createdAt", r.createdAt)) }
             })
             put("dailyPlans", JSONArray().apply {
                 plans.forEach { p -> put(JSONObject()
@@ -75,6 +90,7 @@ object BackupManager {
         val sessionsArray = root.optJSONArray("sessions") ?: JSONArray()
         val tasksArray = findTasksArray(root)
         val plansArray = root.optJSONArray("dailyPlans") ?: JSONArray()
+        val routinesArray = root.optJSONArray("routines") ?: JSONArray()
         val subjectsArray = root.optJSONArray("subjects") ?: JSONArray()
         val isRoozyarBackup = root.optString("app") in setOf("Roozyar", "Daymark") && root.has("schemaVersion") &&
             root.optJSONArray("subjects") != null && root.optJSONArray("sessions") != null &&
@@ -97,6 +113,39 @@ object BackupManager {
             }
             database.plannedTaskDao().clearAll()
             database.dailyPlanDao().clearAll()
+            // Routines come back with their original ids so each task keeps its link to its routine.
+            val routineIds = mutableSetOf<Long>()
+            if (isRoozyarBackup) {
+                database.routineDao().clearAll()
+                for (i in 0 until routinesArray.length()) {
+                    val item = routinesArray.optJSONObject(i) ?: continue
+                    val id = item.optLong("id", 0L)
+                    val title = item.optString("title").trim()
+                    if (id <= 0L || title.isBlank()) continue
+                    val today = LocalDate.now().toEpochDay()
+                    database.routineDao().insert(
+                        RoutineEntity(
+                            id = id,
+                            title = title,
+                            category = item.optString("category", "Exercise"),
+                            startMinute = if (item.has("startMinute") && !item.isNull("startMinute")) item.optInt("startMinute").takeIf { it in 0..1439 } else null,
+                            durationMinutes = item.optInt("durationMinutes", 30).coerceIn(15, 960),
+                            weekdayMask = item.optInt("weekdayMask", Routines.ALL_DAYS).and(Routines.ALL_DAYS),
+                            repeatType = item.optInt("repeatType", Routines.REPEAT_WEEKLY).takeIf { it in 0..2 } ?: Routines.REPEAT_WEEKLY,
+                            intervalDays = item.optInt("intervalDays", 2).coerceIn(2, 365),
+                            monthDay = item.optInt("monthDay", 1).coerceIn(1, 31),
+                            trackAsStudy = item.optBoolean("trackAsStudy", false),
+                            active = item.optBoolean("active", true),
+                            startEpochDay = item.optLong("startEpochDay", today),
+                            generatedThroughEpochDay = item.optLong("generatedThroughEpochDay", today - 1)
+                        )
+                    )
+                    routineIds += id
+                }
+            } else {
+                // A legacy import wipes the tasks but keeps current routines, so let them generate again from today.
+                database.routineDao().resetAllGeneratedThrough(LocalDate.now().toEpochDay() - 1)
+            }
             if (isRoozyarBackup) for (i in 0 until subjectsArray.length()) {
                 val item = subjectsArray.optJSONObject(i) ?: continue
                 val name = item.optString("name").trim()
@@ -152,7 +201,8 @@ object BackupManager {
                         priority = item.optInt("priority", 0).coerceIn(0, 3),
                         completed = item.optBoolean("completed", false),
                         brainDump = item.optBoolean("brainDump", false),
-                        trackAsStudy = item.optBoolean("trackAsStudy", false)
+                        trackAsStudy = item.optBoolean("trackAsStudy", false),
+                        routineId = if (item.has("routineId") && !item.isNull("routineId")) item.optLong("routineId").takeIf { it in routineIds } else null
                     )
                 )
                 imported++

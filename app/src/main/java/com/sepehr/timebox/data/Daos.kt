@@ -67,6 +67,48 @@ interface PlannedTaskDao {
 
     @Query("UPDATE planned_tasks SET title=:title, description=:description, category=:category, dateEpochDay=:dateEpochDay, startMinute=:startMinute, durationMinutes=:durationMinutes, priority=:priority, trackAsStudy=:trackAsStudy WHERE id=:id")
     suspend fun update(id: Long, title: String, description: String, category: String, dateEpochDay: Long, startMinute: Int?, durationMinutes: Int, priority: Int, trackAsStudy: Boolean)
+
+    @Query("SELECT * FROM planned_tasks WHERE routineId IS NOT NULL ORDER BY dateEpochDay DESC")
+    fun observeRoutineInstances(): Flow<List<PlannedTaskEntity>>
+
+    @Query("SELECT * FROM planned_tasks WHERE id=:id LIMIT 1")
+    suspend fun get(id: Long): PlannedTaskEntity?
+
+    @Query("SELECT COUNT(*) FROM planned_tasks WHERE routineId=:routineId AND dateEpochDay=:day")
+    suspend fun routineInstanceCount(routineId: Long, day: Long): Int
+
+    @Query("DELETE FROM planned_tasks WHERE routineId=:routineId AND dateEpochDay>=:fromDay AND completed=0")
+    suspend fun deleteOpenRoutineTasksFrom(routineId: Long, fromDay: Long)
+
+    @Query("UPDATE planned_tasks SET routineId=NULL WHERE routineId=:routineId")
+    suspend fun detachRoutine(routineId: Long)
+}
+
+@Dao
+interface RoutineDao {
+    @Query("SELECT * FROM routines ORDER BY createdAt")
+    fun observeAll(): Flow<List<RoutineEntity>>
+
+    @Query("SELECT * FROM routines")
+    suspend fun allNow(): List<RoutineEntity>
+
+    @Query("SELECT * FROM routines WHERE active=1")
+    suspend fun activeNow(): List<RoutineEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(routine: RoutineEntity): Long
+
+    @Query("UPDATE routines SET generatedThroughEpochDay=:day WHERE id=:id")
+    suspend fun setGeneratedThrough(id: Long, day: Long)
+
+    @Query("UPDATE routines SET generatedThroughEpochDay=:day")
+    suspend fun resetAllGeneratedThrough(day: Long)
+
+    @Query("DELETE FROM routines WHERE id=:id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM routines")
+    suspend fun clearAll()
 }
 
 @Dao

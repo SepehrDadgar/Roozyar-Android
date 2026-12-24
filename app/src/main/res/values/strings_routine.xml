@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="routine_title">Routines</string>
+    <string name="routine_new">New</string>
+    <string name="routine_empty">Repeat things like exercise or study on the days you choose. They show up in your day automatically.</string>
+    <string name="routine_every_day">Every day</string>
+    <string name="routine_minutes">%d min</string>
+    <string name="routine_streak">%d-day streak</string>
+    <string name="routine_new_title">New routine</string>
+    <string name="routine_edit_title">Edit routine</string>
+    <string name="routine_name">Routine</string>
+    <string name="routine_days">Repeat on</string>
+    <string name="routine_save">Save routine</string>
+    <string name="routine_delete_title">Delete this routine?</string>
+    <string name="routine_delete_body">Its upcoming unfinished tasks are removed. Days you already finished stay in your history.</string>
+    <string name="routine_repeat_desc">Repeating</string>
+    <string name="routine_repeat_weekly">Weekly</string>
+    <string name="routine_repeat_interval">Every N days</string>
+    <string name="routine_repeat_monthly">Monthly</string>
+    <string name="routine_interval_label">Repeat every (days)</string>
+    <string name="routine_interval_note">Counts from the day you create it. Use 2 or more.</string>
+    <string name="routine_month_day_label">Day of the Jalali month</string>
+    <string name="routine_month_note">Shorter months use their last day.</string>
+    <string name="routine_every_n_days">Every %d days</string>
+    <string name="routine_monthly_on">Day %d of each month</string>
+    <string name="widget_label">Today\'s tasks</string>
+    <string name="widget_title">Today</string>
+    <string name="widget_empty">Nothing planned for today</string>
+    <string name="widget_more">+%d more</string>
+    <string name="widget_description">Today\'s tasks with checkboxes</string>
+    <string name="widget_heat_label">Activity heatmap</string>
+    <string name="widget_heat_title">Study activity</string>
+    <string name="widget_heat_today">Today: %s</string>
+    <string name="widget_heat_description">Your study activity at a glance</string>
+</resources>

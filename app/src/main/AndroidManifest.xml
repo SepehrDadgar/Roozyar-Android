@@ -23,6 +23,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver
+            android:name=".RoozyarWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/roozyar_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".RoozyarHeatmapWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_heat_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/roozyar_heatmap_widget_info" />
+        </receiver>
         <service
             android:name=".time.TimerService"
             android:exported="false"

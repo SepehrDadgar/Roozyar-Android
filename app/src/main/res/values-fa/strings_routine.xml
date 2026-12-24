@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="routine_title">روتین‌ها</string>
+    <string name="routine_new">جدید</string>
+    <string name="routine_empty">کارهایی مثل ورزش یا مطالعه را در روزهایی که می‌خواهی تکرار کن. خودشان در برنامه‌ی روزت می‌آیند.</string>
+    <string name="routine_every_day">هر روز</string>
+    <string name="routine_minutes">%d دقیقه</string>
+    <string name="routine_streak">%d روز پیاپی</string>
+    <string name="routine_new_title">روتین جدید</string>
+    <string name="routine_edit_title">ویرایش روتین</string>
+    <string name="routine_name">نام روتین</string>
+    <string name="routine_days">تکرار در روزهای</string>
+    <string name="routine_save">ذخیره روتین</string>
+    <string name="routine_delete_title">این روتین حذف شود؟</string>
+    <string name="routine_delete_body">کارهای انجام‌نشده‌ی آینده‌اش پاک می‌شوند. روزهایی که انجام داده‌ای در سابقه می‌مانند.</string>
+    <string name="routine_repeat_desc">تکرارشونده</string>
+    <string name="routine_repeat_weekly">هفتگی</string>
+    <string name="routine_repeat_interval">هر چند روز</string>
+    <string name="routine_repeat_monthly">ماهانه</string>
+    <string name="routine_interval_label">تکرار هر چند روز</string>
+    <string name="routine_interval_note">از روز ساختنش شمرده می‌شود. عدد 2 یا بیشتر بنویس.</string>
+    <string name="routine_month_day_label">روز ماه شمسی</string>
+    <string name="routine_month_note">ماه‌های کوتاه‌تر روز آخرشان را می‌گیرند.</string>
+    <string name="routine_every_n_days">هر %d روز</string>
+    <string name="routine_monthly_on">روز %d هر ماه</string>
+    <string name="widget_label">کارهای امروز</string>
+    <string name="widget_title">امروز</string>
+    <string name="widget_empty">امروز برنامه‌ای نداری</string>
+    <string name="widget_more">%d مورد دیگر</string>
+    <string name="widget_description">کارهای امروز با کادر تیک</string>
+    <string name="widget_heat_label">نقشه‌ی فعالیت</string>
+    <string name="widget_heat_title">فعالیت مطالعه</string>
+    <string name="widget_heat_today">امروز: %s</string>
+    <string name="widget_heat_description">فعالیت مطالعه‌ات یک‌جا</string>
+</resources>

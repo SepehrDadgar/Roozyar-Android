@@ -33,6 +33,7 @@ import com.sepehr.timebox.data.AppDatabase
 import com.sepehr.timebox.data.DailyPlanEntity
 import com.sepehr.timebox.data.GoogleCalendarEntity
 import com.sepehr.timebox.data.PlannedTaskEntity
+import com.sepehr.timebox.data.Routines
 import com.sepehr.timebox.data.StudySessionEntity
 import com.sepehr.timebox.data.SubjectEntity
 import com.sepehr.timebox.time.TimerService
@@ -40,6 +41,7 @@ import com.sepehr.timebox.time.TimerState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -130,6 +132,19 @@ private fun RoozyarApp(
             timerTick++
             delay(1000)
         }
+    }
+
+    // Fill in the next two weeks of repeating routines. Runs on every return to the app and when midnight passes.
+    LaunchedEffect(resumeTick, LocalDate.now().toEpochDay()) {
+        withContext(Dispatchers.IO) { Routines.materialize(database) }
+    }
+
+    // Keep the home screen widget in step with changes made inside the app.
+    LaunchedEffect(tasks) {
+        RoozyarWidgetProvider.requestRefresh(context)
+    }
+    LaunchedEffect(sessions) {
+        RoozyarHeatmapWidgetProvider.requestRefresh(context)
     }
 
     LaunchedEffect(subjects.size) {
